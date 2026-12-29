@@ -6,7 +6,10 @@ local gui = require 'aux.gui'
 local money = require 'aux.util.money'
 
 -- Purchase summary data storage
-local purchase_summaries = {}
+local purchase_summaries, purchase_order = {}, {}
+local total_spent, follow_purchase = 0, false
+local MIN_HEIGHT, MAX_HEIGHT, SIDEBAR_HEIGHT = 136, 340, 480
+local HEADER, FOOTER = 38, 18
 
 -- Purchase summary display frame
 local purchase_summary_frame
@@ -17,24 +20,40 @@ end
 
 function M.clear_summaries()
 	T.wipe(purchase_summaries)
+	T.wipe(purchase_order)
+	total_spent, follow_purchase = 0, false
+	if purchase_summary_frame then
+		purchase_summary_frame.viewport:SetVerticalScroll(0)
+		purchase_summary_frame:Hide()
+	end
 end
 
 function M.add_purchase(name, texture, quantity, cost)
 	if not name then return end
 
-	if not purchase_summaries[name] then
-		purchase_summaries[name] = {
-			item_name = name,
-			texture = texture or '',
-			total_quantity = 0,
-			total_cost = 0,
-			purchase_count = 0
+	local summary = purchase_summaries[name]
+	if not summary then
+		summary = {
+			item_name = name, texture = texture or '',
+			total_quantity = 0, total_cost = 0, purchase_count = 0
 		}
+		purchase_summaries[name] = summary
+		tinsert(purchase_order, summary)
+	elseif purchase_order[table.getn(purchase_order)] ~= summary then
+		-- Keep one row per item with the most recent purchase at the bottom.
+		for i, entry in ipairs(purchase_order) do
+			if entry == summary then
+				table.remove(purchase_order, i)
+				tinsert(purchase_order, summary)
+				break
+			end
+		end
 	end
-
-	purchase_summaries[name].total_quantity = purchase_summaries[name].total_quantity + (quantity or 0)
-	purchase_summaries[name].total_cost = purchase_summaries[name].total_cost + (cost or 0)
-	purchase_summaries[name].purchase_count = purchase_summaries[name].purchase_count + 1
+	summary.total_quantity = summary.total_quantity + (quantity or 0)
+	summary.total_cost = summary.total_cost + (cost or 0)
+	summary.purchase_count = summary.purchase_count + 1
+	total_spent = total_spent + (cost or 0)
+	follow_purchase = true
 end
 
 function create_purchase_summary_frame()
@@ -43,9 +62,7 @@ function create_purchase_summary_frame()
 	purchase_summary_frame = CreateFrame('Frame', 'AuxPurchaseSummary', UIParent)
 	purchase_summary_frame:SetWidth(300)
 	purchase_summary_frame:SetHeight(100)
-	-- Position differently based on theme
-	local y_offset = gui.blizzard_skin() and 9 or -2
-	purchase_summary_frame:SetPoint('BOTTOM', aux.frame, 'TOP', 0, y_offset)
+	purchase_summary_frame:SetClampedToScreen(true)
 	purchase_summary_frame:SetFrameLevel(aux.frame:GetFrameLevel())
 
 	-- Use aux's standard panel styling
@@ -92,31 +109,35 @@ function create_purchase_summary_frame()
 	header_cost:SetTextColor(aux.color.label.enabled())
 	purchase_summary_frame.header_cost = header_cost
 
+    local frame = purchase_summary_frame
+    local viewport = CreateFrame('ScrollFrame', nil, frame)
+    viewport:SetPoint('TOPLEFT', 8, -HEADER)
+    viewport:SetPoint('BOTTOMRIGHT', -8, FOOTER)
+    local body = CreateFrame('Frame', nil, viewport)
+    body:SetWidth(280)
+    body:SetHeight(1)
+    viewport:SetScrollChild(body)
+    viewport:EnableMouseWheel(true)
+    viewport:SetScript('OnMouseWheel', function()
+        this:SetVerticalScroll(math.max(0, math.min(frame.scroll_limit, this:GetVerticalScroll() - arg1 * 32)))
+    end)
+    frame.viewport, frame.body = viewport, body
+    local hint = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+    hint:SetPoint('BOTTOM', 0, 2)
+    hint:SetText('Scroll for more')
+    frame.scroll_hint = hint
+
 	-- Storage for row frames
 	purchase_summary_frame.rows = {}
 	return purchase_summary_frame
 end
 
 function M.update_display()
+	if not aux.account_data.purchase_summary or not purchase_order[1] then
+		if purchase_summary_frame then purchase_summary_frame:Hide() end
+		return
+	end
 	local frame = create_purchase_summary_frame()
-
-	-- Check if purchase summary is disabled
-	if not aux.account_data.purchase_summary then
-		frame:Hide()
-		return
-	end
-
-	if not purchase_summaries or aux.size(purchase_summaries) == 0 then
-		frame:Hide()
-		return
-	end
-
-	-- Calculate total spent across all purchases
-	local total_spent = 0
-	for item_name, summary in purchase_summaries do
-		total_spent = total_spent + (summary.total_cost or 0)
-	end
-
 	-- Update total spent display aligned with cost column
 	if total_spent > 0 then
 		-- Drop copper when displaying gold amounts (same logic as cost column)
@@ -139,16 +160,15 @@ function M.update_display()
 		row:Hide()
 	end
 
-	-- Create rows for each item
-	local row_count = 0
-	for item_name, summary in purchase_summaries do
-		row_count = row_count + 1
+	local content_height = 0
+	for row_count, summary in ipairs(purchase_order) do
+		local item_name = summary.item_name
 
 		-- Create new row frame if needed
 		if not frame.rows[row_count] then
-			local row = CreateFrame('Frame', nil, frame)
+			local row = CreateFrame('Frame', nil, frame.body)
 			row:SetHeight(14)
-			row:SetWidth(260)  -- Reduced width
+			row:SetWidth(280)  -- Reduced width
 
 			-- Item name column
 			local item_text = row:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
@@ -179,9 +199,10 @@ function M.update_display()
 
 		local row = frame.rows[row_count]
 
-		-- Position the row relative to headers or previous row
+		row:ClearAllPoints()
+		-- Position each row inside the scroll child.
 		if row_count == 1 then
-			row:SetPoint('TOPLEFT', frame.header_item, 'BOTTOMLEFT', 0, -2)
+			row:SetPoint('TOPLEFT', frame.body, 'TOPLEFT', 0, 0)
 		else
 			row:SetPoint('TOPLEFT', frame.rows[row_count - 1], 'BOTTOMLEFT', 0, 0)
 		end
@@ -202,14 +223,62 @@ function M.update_display()
 		end
 		row.cost_text:SetText(cost_string)
 
+		-- Wrapped names need their full height before the next row is anchored.
+		local row_height = math.max(14, row.item_text:GetHeight(), row.count_text:GetHeight(), row.cost_text:GetHeight()) + 2
+		row:SetHeight(row_height)
+		content_height = content_height + row_height
+
 		row:Show()
 	end
 
-	-- Resize frame to fit content
-	local estimated_height = 44 + (row_count * 14)  -- Header + rows with reduced padding
-	frame:SetHeight(math.max(60, estimated_height))
+    local anchor = aux.frame
+    local root_scale = UIParent:GetEffectiveScale()
+    local scale = anchor:GetEffectiveScale() / root_scale
+    local left = (anchor:GetLeft() or 0) * scale
+    local right = (anchor:GetRight() or 0) * scale
+    local top = (anchor:GetTop() or 0) * scale
+    local screen_width, screen_height = UIParent:GetWidth(), UIParent:GetHeight()
+    local gap = gui.blizzard_skin() and 9 or 2
+    local above = screen_height - top - gap - 4
+    local max_height = math.min(MAX_HEIGHT, above)
+    local side = aux.account_data.purchase_sidebar or above < MIN_HEIGHT
+    frame:ClearAllPoints()
+    if side and right + 316 <= screen_width then
+        frame:SetPoint('TOPLEFT', anchor, 'TOPRIGHT', 16, 0)
+        max_height = math.min(SIDEBAR_HEIGHT, screen_height - 24)
+    elseif side and left >= 316 then
+        frame:SetPoint('TOPRIGHT', anchor, 'TOPLEFT', -16, 0)
+        max_height = math.min(SIDEBAR_HEIGHT, screen_height - 24)
+    else
+        local below = (anchor:GetBottom() or 0) * scale - 36
+        if above < MIN_HEIGHT and below > above then
+            frame:SetPoint('TOP', anchor, 'BOTTOM', 0, -32)
+            max_height = math.min(MAX_HEIGHT, below)
+        else
+            frame:SetPoint('BOTTOM', anchor, 'TOP', 0, gap)
+        end
+    end
 
-	frame:Show()
+    local full_height = HEADER + content_height + FOOTER
+    local height = math.max(84, math.min(max_height, math.max(MIN_HEIGHT, full_height)))
+    frame:SetHeight(height)
+    frame.body:SetHeight(content_height)
+    frame.scroll_limit = math.max(0, full_height - height)
+    if frame.scroll_limit > 0 then frame.scroll_hint:Show() else frame.scroll_hint:Hide() end
+    frame:Show()
+
+    -- Recalculate the scroll range after resizing, before following a new row.
+    local viewport = frame.viewport
+    viewport:UpdateScrollChildRect()
+    local offset = follow_purchase and frame.scroll_limit or math.min(viewport:GetVerticalScroll(), frame.scroll_limit)
+    viewport:SetVerticalScroll(offset)
+    follow_purchase = false
+end
+
+function M.refresh_sidebar()
+    if aux.frame and aux.frame:IsVisible() then
+        update_display()
+    end
 end
 
 function M.hide()
@@ -220,8 +289,5 @@ end
 
 -- Set up handlers - use direct function references instead of M.
 function aux.handle.CLOSE()
-	if purchase_summary_frame then
-		purchase_summary_frame:Hide()
-	end
-	T.wipe(purchase_summaries)
+	clear_summaries()
 end

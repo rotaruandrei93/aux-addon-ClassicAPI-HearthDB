@@ -2,7 +2,7 @@
 ## Author: shirsig
 ## OptionalDeps: ShaguTweaks, pfUI
 ## Title: aux
-## Version: 1.1.0
+## Version: 1.2.0
 ## Notes: Auction House replacement
 ## SavedVariables: aux
 
@@ -22,10 +22,12 @@ util\money.lua
 core\cache.lua
 util\info.lua
 core\history.lua
+core\maintenance.lua
 core\disenchant.lua
 util\filter.lua
 util\completion.lua
 core\slash.lua
+core\options.lua
 core\scan.lua
 util\scan.lua
 core\stack.lua
@@ -56,5 +58,3 @@ tabs\bids\frame.lua
 core\crafting.lua
 
 localization.lua
-
-

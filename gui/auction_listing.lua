@@ -587,7 +587,18 @@ local methods = {
 
     OnEnter = function()
         local rt = this.rt
-        if rt.expanded[this.expandKey] then
+        local group = this.buying_group
+        if group then
+            GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
+            GameTooltip:AddLine(this.record.name)
+            GameTooltip:AddLine(group.totalAuctions .. ' auctions / ' .. group.units .. ' units')
+            if group.minBuyout then
+                GameTooltip:AddLine('Lowest buyout per unit: ' .. money.to_string(ceil(group.minBuyout), nil, true))
+            end
+            GameTooltip:AddLine('Double-click to see individual auctions.')
+            GameTooltip:AddLine('Shift-right-click to toggle item favorite.')
+            GameTooltip:Show()
+        elseif rt.expanded[this.expandKey] then
             GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
             GameTooltip:AddLine('Double-click to collapse this item and show only the cheapest auction.', 1, 1, 1, true)
             GameTooltip:Show()
@@ -609,11 +620,13 @@ local methods = {
 
     OnClick = function()
         local button = arg1
-        if IsControlKeyDown() then
+        if button == 'RightButton' and IsShiftKeyDown() and this.rt.handlers.OnItemFavorite then
+            this.rt.handlers.OnItemFavorite(this.record)
+        elseif IsControlKeyDown() then
             DressUpItemLink(this.record.link)
         elseif IsShiftKeyDown() and ChatFrameEditBox:IsVisible() then
             ChatFrameEditBox:Insert(this.record.link)
-        else
+        elseif not this.buying_group then
             local selection = this.rt:GetSelection()
             if not selection or selection.record ~= this.record then
                 this.rt:SetSelectedRecord(this.record)
@@ -629,7 +642,9 @@ local methods = {
         rt.expanded[this.expandKey] = expand
         rt:UpdateRowInfo()
         rt:UpdateRows()
-        if not this.indented then
+        if rt.grouped_buying and aux.account_data.grouped_buying then
+            rt:SetSelectedRecord()
+        elseif not this.indented then
             rt:SetSelectedRecord(this.record)
         end
     end,
@@ -651,7 +666,8 @@ local methods = {
 
 	    local records = self.records
 
-	    local single_item = aux.all(records, function(record) return record.item_key == records[1].item_key end)
+	    local grouped = self.grouped_buying and aux.account_data.grouped_buying
+	    local single_item = not grouped and aux.all(records, function(record) return record.item_key == records[1].item_key end)
 
         sort(records, function(a, b) return a.search_signature < b.search_signature or a.search_signature == b.search_signature and tostring(a) < tostring(b) end)
 
@@ -676,12 +692,22 @@ local methods = {
 
 	    for _, v in ipairs(self.rowInfo) do
             local totalAuctions, totalPlayerAuctions = 0, 0
+            local units, minBuyout = 0, nil
             for _, childInfo in v.children do
                 totalAuctions = totalAuctions + childInfo.count
+                if grouped then
+                    local record = childInfo.record
+                    units = units + (record.count or 0) * childInfo.count
+                    if record.buyout_price > 0 and record.count and record.count > 0 then
+                        local price = record.buyout_price / record.count
+                        if not minBuyout or price < minBuyout then minBuyout = price end
+                    end
+                end
                 if info.is_player(childInfo.record.owner) then
                     totalPlayerAuctions = totalPlayerAuctions + childInfo.count
                 end
             end
+            v.units, v.minBuyout = units, minBuyout
             v.totalAuctions = totalAuctions
             v.totalPlayerAuctions = totalPlayerAuctions
 	    end
@@ -784,13 +810,14 @@ local methods = {
                     rowIndex = rowIndex + 1
                 end
             else
-                self:SetRowInfo(rowIndex, v.children[1].record, v.totalAuctions, getn(v.children) > 1 and v.totalPlayerAuctions or 0, false, getn(v.children) > 1, v.expandKey)
+                self:SetRowInfo(rowIndex, v.children[1].record, v.totalAuctions, getn(v.children) > 1 and v.totalPlayerAuctions or 0, false, getn(v.children) > 1, v.expandKey,
+                    self.grouped_buying and aux.account_data.grouped_buying and getn(v.children) > 1 and v)
                 rowIndex = rowIndex + 1
             end
         end
     end,
 
-    SetRowInfo = function(self, rowIndex, record, totalAuctions, totalPlayerAuctions, indented, expandable, expandKey)
+    SetRowInfo = function(self, rowIndex, record, totalAuctions, totalPlayerAuctions, indented, expandable, expandKey, buying_group)
         if rowIndex <= 0 or rowIndex > getn(self.rows) then return end
         local row = self.rows[rowIndex]
         row:Show()
@@ -804,9 +831,14 @@ local methods = {
         row.expandable = expandable
         row.indented = indented
         row.expandKey = expandKey
+        row.buying_group = buying_group
 
         for i, column in self.columns do
 	        column.fill(row.cells[i], record, totalAuctions, totalPlayerAuctions, expandable, indented)
+        end
+        if buying_group then
+            for i = 4, getn(self.columns) do row.cells[i].text:SetText('') end
+            row.cells[1].text:SetText(row.cells[1].text:GetText() .. ' (' .. buying_group.units .. ' units)')
         end
     end,
 
@@ -826,6 +858,22 @@ local methods = {
         if not silent and self.handlers.OnSelectionChanged then
             self.handlers.OnSelectionChanged(self, selectedData or nil)
         end
+    end,
+
+    ClearDatabase = function(self)
+        -- Detach discarded results without wiping records another owner may use.
+        self.records = {}
+        T.wipe(self.expanded)
+        self:UpdateRowInfo()
+        for _, row in ipairs(self.rows) do
+            row.record = nil
+            row.buying_group = nil
+            row.expandKey = nil
+            row.expandable = nil
+            row.indented = nil
+            row:Hide()
+        end
+        self:Hide()
     end,
 
     Reset = function(self)
@@ -907,6 +955,8 @@ local methods = {
         for _, v in ipairs(self.rowInfo) do
             for _, childInfo in v.children do
                 if childInfo.record.search_signature == self.selected.search_signature then
+                    if self.grouped_buying and aux.account_data.grouped_buying
+                        and getn(v.children) > 1 and not self.expanded[v.expandKey] then return end
                     return childInfo
                 end
             end

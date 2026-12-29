@@ -11,6 +11,9 @@ Focused on **stability, compatibility and lower runtime overhead** while keeping
 - **World of Warcraft 1.12.1 / Turtle WoW**
 - Do not load another copy of aux at the same time
 - **ShaguTweaks** — optional
+- **HearthDB** — optional, stores price history in SQLite
+- **ClassicAPI** — optional, adds the options menu and faster bag and item lookups
+- **DucielPerf 1.0.1+** — optional, faster item index
 
 ## 📦 Installation
 
@@ -59,7 +62,8 @@ aux keeps the native Auction House query flow and waits for `CanSendAuctionQuery
 - Unit / stack price switching
 - Quick Bid / Buyout
 - Real Time mode
-- Purchase Summary
+- Grouped results, item favorites and clearing recent searches
+- Purchase Summary with optional sidebar
 
 ### Post
 
@@ -68,6 +72,7 @@ aux keeps the native Auction House query flow and waits for `CanSendAuctionQuery
 - One-click undercut selection
 - Per-item posting settings
 - Optional bid-price listing
+- Auction versus vendor proceeds per stack
 - Saved stack sizes
 - Vendor and disenchant safeguards used by autopricing
 
@@ -76,6 +81,10 @@ aux keeps the native Auction House query flow and waits for `CanSendAuctionQuery
 - Dedicated active-auction and bid listings
 - Quick Cancel / Bid / Buyout validation
 - Grouped auction rows with expand / collapse support
+
+### Options menu
+
+With ClassicAPI, settings are also available under **Escape → AddOn Options → AddOns → Aux**.
 
 ## 📊 Price History
 
@@ -87,6 +96,8 @@ aux stores market information using two separate values:
 The daily minimum can come from your own Auction House scans or from compatible `AuxData` messages received through **LFT** when sharing is enabled.
 
 At daily rollover, the minimum becomes a historical data point. aux keeps up to **11 daily values** and calculates an **age-weighted median** to keep the result stable without allowing repeated same-day scans to dominate the history.
+
+Old prices can be cleaned up with `/aux db`. **Deleted history cannot be restored**, and the market is shared by your characters on this account.
 
 Enable both tooltip values with:
 
@@ -115,10 +126,11 @@ Only a lower daily minimum is stored. Searches of **15 pages or more are not bro
 
 ## 🎨 Themes
 
-aux includes two interface styles:
+aux includes three interface styles:
 
 - **Blizzard** — default Blizzard-like theme
 - **Modern** — original-style modern theme
+- **pfui** — matches pfUI's colors, font and borders
 
 Switch with:
 
@@ -137,6 +149,13 @@ Switch with:
 | Command | Function |
 |---|---|
 | `/aux` | Show current settings |
+| `/aux db stats` | Show how old the price history is |
+| `/aux db preview [days]` | Preview old prices and duplicate items (default 90 days) |
+| `/aux db apply` / `/aux db cancel` | Delete / discard the previewed records |
+| `/aux db auto <days>` / `/aux db auto off` | Expire old prices at login (off by default) |
+| `/aux db purge` | Delete all price history of this market (asks first) |
+| `/aux hdb` / `/aux hdb clean` | HearthDB status / remove the old SavedVariables copy |
+| `/aux purchase sidebar` | Dock Purchase Summary beside the window |
 | `/aux scale <factor>` | Change UI scale |
 | `/aux undercut` | Toggle automatic undercutting |
 | `/aux ignore owner` | Toggle waiting for auction owner names |
@@ -147,7 +166,7 @@ Switch with:
 | `/aux post stack` | Toggle saved stack size per item |
 | `/aux crafting cost` | Toggle crafting-cost information |
 | `/aux sharing` | Toggle LFT price sharing |
-| `/aux theme` | Toggle Blizzard / Modern theme |
+| `/aux theme` | Switch between Blizzard, Modern and pfui themes |
 | `/aux show hidden` | Toggle hidden Post items |
 | `/aux purchase summary` | Toggle Purchase Summary |
 | `/aux tooltip value` | Toggle historical Value |
@@ -165,6 +184,7 @@ Switch with:
 - **Alt + Left-Click** selected row for Buyout / Cancel
 - **Alt + Right-Click** selected row for Bid / Cancel
 - **Right-Click** a row to search for that item
+- **Shift + Right-Click** a search result to toggle its item favorite
 - **Ctrl + Click** a row to preview supported items
 - **Shift + Click** a row to copy its link to chat
 - **Left-Click** a header to sort
@@ -225,3 +245,5 @@ Turtle WoW adaptation and previous maintenance from **Otari98/aux-addon** and it
 Blizzard-like theme by **Oldmana**.
 
 Performance-focused maintenance of this fork by **Dusk-92**.
+
+ClassicAPI fork 1.0.2 - 1.0.7 (options menu, database maintenance, grouped results, favorites) by **Hapto** and its contributors, with ideas from prodigeomix, lioryx, Nelethor and jrc13245.

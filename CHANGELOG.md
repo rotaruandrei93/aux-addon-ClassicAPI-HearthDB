@@ -2,6 +2,31 @@
 
 All notable changes to this fork are documented here.
 
+## [1.2.0] - 2026-12-29
+
+Merges the features of aux-addon-ClassicAPI 1.0.2 - 1.0.7 into this version. HearthDB storage, the pfui theme and the Auctions / Bids loading fixes are kept.
+
+### Fixes
+- pfui theme: the progress bar's bright edge and the "scanning" highlight stopped about 6% short of the right side at UI scales other than 1. They now follow the real edge of the bar.
+- The scanning highlight slides out of the bar instead of being squeezed against its edge, and always starts from the left.
+- The bar fills quickly once a scan is complete, no longer jumps backwards between the queries of a multi-part search, and stays empty when nothing is being scanned.
+- The money frame border is bundled with the addon (from aux-addon), so it no longer depends on a client texture.
+
+### Added
+- Search Results: **Grouped** button that combines matching auctions; double-click a group to see its auctions.
+- Item favorites (Shift-right-click a result, then Saved Searches > Item Favs) and **Clear Log** for recent searches.
+- Purchase Summary: scrollable, follows the latest purchase, optional sidebar (`/aux purchase sidebar`).
+- Post: auction versus vendor proceeds per stack.
+- Price tooltips on loot rolls, trades, outgoing mail and buyback; Shift shows stack totals in the bank.
+- `/aux db` price history maintenance: statistics, cleanup preview, optional expiration, purge. Works with both HearthDB and SavedVariables.
+- ClassicAPI AddOns menu with Aux and Price History panels, including the pfui theme and HearthDB status.
+- The window is dragged as an outline.
+
+### Performance
+- Optional ClassicAPI bag reads and DucielPerf / ClassicAPI item index.
+- Fewer allocations while scanning; prices are still recorded past the 2,000 row display limit.
+- Listings are released when the auction house closes.
+
 ## [1.1.0] - 2026-10-30
 
 ### HearthDB price history

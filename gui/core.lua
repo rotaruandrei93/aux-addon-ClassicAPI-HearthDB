@@ -152,6 +152,16 @@ function M.frame_height(frame)
     return frame:GetHeight() / frame:GetEffectiveScale()
 end
 
+-- Same for the width.
+function M.frame_width(frame)
+    local left, right = frame:GetLeft(), frame:GetRight()
+    local ref = aux.frame
+    if left and right and ref and ref:GetLeft() and ref:GetRight() and ref:GetRight() > ref:GetLeft() then
+        return (right - left) / (ref:GetRight() - ref:GetLeft()) * ref:GetWidth()
+    end
+    return frame:GetWidth() / frame:GetEffectiveScale()
+end
+
 function M.is_pfui()
     return current_theme == 'pfui'
 end
@@ -294,45 +304,14 @@ function M.set_scrollbar_style(scrollFrame, points)
         _G[scrollBar:GetName() .. 'ScrollUpButton']:Hide()
         _G[scrollBar:GetName() .. 'ScrollDownButton']:Hide()
     else
-        -- A hacky dynamicly sized scrollbar background
-
+        -- Keep the track inside its arrows. Paper-doll end-cap artwork can
+        -- extend into the footer; no scale-dependent resize handler is needed.
         local scrollUpButton = _G[scrollBar:GetName() .. 'ScrollUpButton']
         local scrollDownButton = _G[scrollBar:GetName() .. 'ScrollDownButton']
-
-        local backgroundTop = scrollFrame:CreateTexture(nil, 'BACKGROUND')
-        backgroundTop:SetTexture([[Interface\PaperDollInfoFrame\UI-Character-ScrollBar]])
-        backgroundTop:SetWidth(31)
-        backgroundTop:SetHeight(128)
-        backgroundTop:SetPoint('BOTTOM', scrollUpButton, 'TOP', 0, -128 + 4)
-        backgroundTop:SetTexCoord(0, 0.484375, 0, 0.5)
-
-        local backgroundBottom = scrollFrame:CreateTexture(nil, 'BACKGROUND')
-        backgroundBottom:SetTexture([[Interface\PaperDollInfoFrame\UI-Character-ScrollBar]])
-        backgroundBottom:SetWidth(31)
-        backgroundBottom:SetHeight(106)
-        backgroundBottom:SetPoint('TOP', scrollDownButton, 'BOTTOM', 0, 106 - 2)
-        backgroundBottom:SetTexCoord(0.515625, 1.0, 0, 0.4140625)
-
-        local backgroundMiddle = scrollFrame:CreateTexture(nil, 'BACKGROUND')
-        backgroundMiddle:SetTexture([[Interface\PaperDollInfoFrame\UI-Character-ScrollBar]])
-        backgroundMiddle:SetWidth(31)
-        backgroundMiddle:SetPoint('TOP', backgroundTop, 'BOTTOM', 0, 0)
-        backgroundMiddle:SetTexCoord(0, 0.484375, 0.125, 0.875)
-        backgroundMiddle:Hide()
-
-        scrollBar:SetScript('OnSizeChanged', function()
-            -- Scrollbar height value is scaled, but the button heights aren't..
-            local missingSpace = (scrollBar:GetHeight() / scrollBar:GetEffectiveScale()) + 
-                scrollUpButton:GetHeight() + scrollDownButton:GetHeight() + 10 - 
-                (backgroundTop:GetHeight() + backgroundBottom:GetHeight())
-            if missingSpace > 0 then
-                backgroundMiddle:SetHeight(missingSpace)
-                backgroundMiddle:SetTexCoord(0, 0.484375, 0.125, 0.125 + (missingSpace / 256))
-                backgroundMiddle:Show()
-            else
-                backgroundMiddle:Hide()
-            end
-        end)
+        local background = scrollFrame:CreateTexture(nil, 'BACKGROUND')
+        background:SetTexture(0, 0, 0, .35)
+        background:SetPoint('TOPLEFT', scrollUpButton, 'TOPLEFT', 0, 0)
+        background:SetPoint('BOTTOMRIGHT', scrollDownButton, 'BOTTOMRIGHT', 0, 0)
     end
 end
 
@@ -698,6 +677,29 @@ do
 			this:SetAlpha(this.idle_alpha or 1)
 		end
 	end
+	-- progress accent for the pfUI skin: the same gold as the button text
+	local accent_r, accent_g, accent_b = 1, .82, 0
+	local SWEEP_HALF, SWEEP_ALPHA, SWEEP_SPEED = 36, .30, .8
+
+	-- One half of the sweeping highlight, clipped to the bar. The gradient is recomputed for the visible part,
+	-- so the highlight slides out of the bar instead of being squeezed against its edge.
+	local function draw_sweep(bar, tex, from, alpha_from, alpha_to, width)
+		local left, right = max(0, from), min(width, from + SWEEP_HALF)
+		if right - left < .5 then
+			tex:Hide()
+			return
+		end
+		local slope = (alpha_to - alpha_from) / SWEEP_HALF
+		tex:SetGradientAlpha('HORIZONTAL',
+			accent_r, accent_g, accent_b, alpha_from + (left - from) * slope,
+			accent_r, accent_g, accent_b, alpha_from + (right - from) * slope)
+		tex:ClearAllPoints()
+		tex:SetPoint('TOPLEFT', bar, 'TOPLEFT', left, 0)
+		tex:SetPoint('BOTTOMLEFT', bar, 'BOTTOMLEFT', left, 0)
+		tex:SetWidth(right - left)
+		tex:Show()
+	end
+
 	-- pfUI skin: the fill eases toward its target, a spark rides its leading edge, and it fades out shortly after completing
 	local function update_bar_main()
 		local value, target, now = this:GetValue(), this.target, GetTime()
@@ -706,7 +708,8 @@ do
 			if target < value then
 				value = target
 			else
-				value = value + (target - value) * min(1, elapsed * 6)
+				-- the text already says "complete" at this point, so finish quickly
+				value = value + (target - value) * min(1, elapsed * (target >= 1 and 14 or 6))
 				if target - value < .002 then value = target end
 			end
 			this:SetValue(value)
@@ -719,60 +722,45 @@ do
 		local goal = 1
 		if this.done_at and now - this.done_at > .45 then goal = 0 end
 		local alpha = this.fade or goal
-		alpha = alpha + (goal - alpha) * min(1, elapsed * 3)
+		alpha = alpha + (goal - alpha) * min(1, elapsed * (goal == 1 and 10 or 4))
 		if abs(goal - alpha) < .01 then alpha = goal end
 		this.fade = alpha
 		this:SetAlpha(alpha)
-		if this.spark then
-			local width = this:GetWidth()
-			if value > .004 then
-				-- leading edge rides the fill and ends up flush with the right side when finished
-				local x = value * width
-				this.spark:ClearAllPoints()
-				this.spark:SetPoint('TOPRIGHT', this, 'TOPLEFT', x, 0)
-				this.spark:SetPoint('BOTTOMRIGHT', this, 'BOTTOMLEFT', x, 0)
-				this.glow:SetWidth(max(1, min(16, x - 2)))
-				if target and target >= 1 and value >= 1 then
-					this.spark:SetAlpha(1)
-				else
-					this.spark:SetAlpha(.75 + .25 * sin(now * 300))
-				end
-				this.spark:Show()
-				this.glow:Show()
+		if not this.spark then return end
+
+		-- GetWidth() is off by the UI scale here (the bar is sized by its anchors), which left the
+		-- spark and the sweep short of the fill's real edge
+		local width = frame_width(this)
+		if value > .004 then
+			-- leading edge rides the fill and ends up flush with the right side when finished
+			local x = max(2, value * width)
+			this.spark:ClearAllPoints()
+			this.spark:SetPoint('TOPRIGHT', this, 'TOPLEFT', x, 0)
+			this.spark:SetPoint('BOTTOMRIGHT', this, 'BOTTOMLEFT', x, 0)
+			this.glow:SetWidth(max(1, min(16, x - 2)))
+			if target and target >= 1 then
+				this.spark:SetAlpha(1)
 			else
-				this.spark:Hide()
-				this.glow:Hide()
+				this.spark:SetAlpha(.75 + .25 * sin(now * 300))
 			end
-			if target == 0 and value <= .004 then
-				-- waiting for the first page: sweep a soft highlight back and forth so it's clear something is happening
-				local phase = now * .8
-				phase = phase - floor(phase)
-				local half = 36
-				local x = phase * (width + half * 2) - half * 2
-				local a_left, a_right = max(0, x), min(width, x + half)
-				local b_left, b_right = max(0, x + half), min(width, x + half * 2)
-				if a_right > a_left then
-					this.sweep_a:ClearAllPoints()
-					this.sweep_a:SetPoint('TOPLEFT', this, 'TOPLEFT', a_left, 0)
-					this.sweep_a:SetPoint('BOTTOMLEFT', this, 'BOTTOMLEFT', a_left, 0)
-					this.sweep_a:SetWidth(a_right - a_left)
-					this.sweep_a:Show()
-				else
-					this.sweep_a:Hide()
-				end
-				if b_right > b_left then
-					this.sweep_b:ClearAllPoints()
-					this.sweep_b:SetPoint('TOPLEFT', this, 'TOPLEFT', b_left, 0)
-					this.sweep_b:SetPoint('BOTTOMLEFT', this, 'BOTTOMLEFT', b_left, 0)
-					this.sweep_b:SetWidth(b_right - b_left)
-					this.sweep_b:Show()
-				else
-					this.sweep_b:Hide()
-				end
-			else
-				this.sweep_a:Hide()
-				this.sweep_b:Hide()
-			end
+			this.spark:Show()
+			this.glow:Show()
+		else
+			this.spark:Hide()
+			this.glow:Hide()
+		end
+		if target == 0 and value <= .004 then
+			-- waiting for the first page: sweep a soft highlight across so it's clear something is happening
+			if not this.sweep_start then this.sweep_start = now end
+			local phase = (now - this.sweep_start) * SWEEP_SPEED
+			phase = phase - floor(phase)
+			local x = phase * (width + SWEEP_HALF * 2) - SWEEP_HALF * 2
+			draw_sweep(this, this.sweep_a, x, 0, SWEEP_ALPHA, width)
+			draw_sweep(this, this.sweep_b, x + SWEEP_HALF, SWEEP_ALPHA, 0, width)
+		else
+			this.sweep_start = nil
+			this.sweep_a:Hide()
+			this.sweep_b:Hide()
 		end
 	end
 	local function set_target(bar, value)
@@ -783,8 +771,6 @@ do
 			bar:SetValue(value)
 		end
 	end
-	-- progress accent for the pfUI skin: the same gold as the button text
-	local accent_r, accent_g, accent_b = 1, .82, 0
 	function M.status_bar(parent)
 	    local self = CreateFrame('Frame', nil, parent)
 	    local level = parent:GetFrameLevel()
@@ -847,10 +833,6 @@ do
                     tex:SetTexture([[Interface\Buttons\WHITE8X8]])
                     tex:Hide()
                 end
-                pcall(function()
-                    sweep_a:SetGradientAlpha('HORIZONTAL', accent_r, accent_g, accent_b, 0, accent_r, accent_g, accent_b, .30)
-                    sweep_b:SetGradientAlpha('HORIZONTAL', accent_r, accent_g, accent_b, .30, accent_r, accent_g, accent_b, 0)
-                end)
                 glow:Hide()
                 spark:Hide()
                 status_bar.glow, status_bar.spark = glow, spark
@@ -882,8 +864,14 @@ do
                 tile = true, tileSize = 20})
         end
 
-	    function self:update_status(primary_status, secondary_status)
+	    -- overall: combined progress of all queries, for skins with a single fill
+	    function self:update_status(primary_status, secondary_status, overall)
 	        if is_pfui() then
+	            if overall then
+	                self.progress_a, self.progress_b = overall, overall
+	                set_target(self.primary_status_bar, overall)
+	                return
+	            end
 	            -- one fill showing whichever progress is further along (query progress or page progress)
 	            if primary_status then self.progress_a = primary_status end
 	            if secondary_status then self.progress_b = secondary_status end
@@ -899,6 +887,16 @@ do
 	    end
 	    function self:set_text(text)
 	        self.text:SetText(text)
+	    end
+	    -- Idle without a scan: no text and no progress animation
+	    function self:reset()
+	        self:set_text('')
+	        self:update_status(1, 1)
+	        if is_pfui() then
+	            local bar = self.primary_status_bar
+	            bar.target, bar.done_at, bar.fade = nil, nil, 0
+	            bar:SetValue(0)
+	        end
 	    end
 	    return self
 	end

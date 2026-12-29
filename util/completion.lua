@@ -25,7 +25,7 @@ function M:complete_filter()
 	end
 end
 
-function M.complete(candidates)
+function M.complete(candidates, lowercase_names)
 	return function(self)
 		if IsControlKeyDown() then -- TODO problem is ctrl-v, maybe find a better solution
 			return
@@ -34,10 +34,13 @@ function M.complete(candidates)
 		local text = self:GetText()
 
 		local t = candidates()
+		local length = strlen(text)
+		local needle = lowercase_names and strlower(text) or strupper(text)
 		for i = 1, getn(t) do
-			if strsub(strupper(t[i]), 1, strlen(text)) == strupper(text) then
+			local candidate = lowercase_names and t[i] or strupper(t[i])
+			if strfind(candidate, needle, 1, true) == 1 then
 				self:SetText(strlower(t[i]))
-				self:HighlightText(strlen(text), -1)
+				self:HighlightText(length, -1)
 				return
 			end
 		end

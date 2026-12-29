@@ -9,19 +9,54 @@ function aux.handle.LOAD()
 	recent_searches, favorite_searches = aux.realm_data.recent_searches, aux.realm_data.favorite_searches
 end
 
+local show_item_favorites
+
+function toggle_item_favorites_view()
+    show_item_favorites = not show_item_favorites
+    update_search_listings()
+end
+
+function toggle_item_favorite(record)
+    local favorites = aux.realm_data.item_favorites
+    if favorites[record.item_key] then
+        favorites[record.item_key] = nil
+        aux.print('Removed item favorite: ' .. record.name)
+    else
+        favorites[record.item_key] = {name=record.name, link=record.link}
+        aux.print('Saved item favorite: ' .. record.name)
+    end
+end
+
+function clear_recent_searches()
+    T.wipe(recent_searches)
+    FauxScrollFrame_SetOffset(recent_searches_listing.scrollFrame, 0)
+    update_search_listings()
+end
+
 function update_search_listings()
 	local favorite_search_rows = T.acquire()
-	for i = 1, getn(favorite_searches) do
-		local search = favorite_searches[i]
-		local name = strsub(search.prettified, 1, 250)
-		tinsert(favorite_search_rows, T.map(
-			'cols', T.list(T.map('value', search.auto_buy and aux.color.red'X' or search.auto_bid and aux.color.red'Y' or ''), T.map('value', name)),
-			'search', search,
-			'index', i
-		))
-	end
+    item_favorites_button:SetText(show_item_favorites and 'Saved Filters' or 'Item Favs')
+    favorite_searches_listing.colInfo[2].name = show_item_favorites and 'Favorite Items' or 'Favorite Searches'
+    if show_item_favorites then
+        for key, favorite in aux.realm_data.item_favorites do
+            tinsert(favorite_search_rows, T.map('cols', T.list(T.map('value', '*'), T.map('value', favorite.name)),
+                'favorite', favorite, 'item_key', key))
+        end
+        sort(favorite_search_rows, function(a,b) return a.favorite.name < b.favorite.name end)
+    else
+        for i = 1, getn(favorite_searches) do
+            local search = favorite_searches[i]
+            local name = strsub(search.prettified, 1, 250)
+            tinsert(favorite_search_rows, T.map(
+                'cols', T.list(T.map('value', search.auto_buy and aux.color.red'X' or search.auto_bid and aux.color.red'Y' or ''), T.map('value', name)),
+                'search', search,
+                'index', i
+            ))
+        end
+    end
 	favorite_searches_listing:SetData(favorite_search_rows)
 
+    if getn(recent_searches) > 0 then clear_recent_button:Enable() else clear_recent_button:Disable() end
 	local recent_search_rows = T.acquire()
 	for i = 1, getn(recent_searches) do
 		local search = recent_searches[i]
@@ -54,6 +89,16 @@ end
 handlers = {
 	OnClick = function(st, data, _, button)
 		if not data then return end
+        if data.favorite then
+            if button == 'RightButton' then
+                aux.realm_data.item_favorites[data.item_key] = nil
+                update_search_listings()
+            elseif button == 'LeftButton' then
+                set_filter(strlower(data.favorite.name) .. '/exact')
+                execute(nil, false, true)
+            end
+            return
+        end
 		if button == 'LeftButton' and IsShiftKeyDown() then
 			set_filter(data.search.filter_string)
 		elseif button == 'RightButton' and IsShiftKeyDown() then
@@ -65,7 +110,7 @@ handlers = {
 			local u = update_search_listings
 			if st == recent_searches_listing then
 				tinsert(favorite_searches, 1, data.search)
-				u(d)
+				u()
 			elseif st == favorite_searches_listing then
 				local auto_buy = data.search.auto_buy
 				local auto_bid = data.search.auto_bid
@@ -82,6 +127,12 @@ handlers = {
 	OnEnter = function(st, data, self)
 		if not data then return end
 		GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
+        if data.favorite then
+            GameTooltip:AddLine(data.favorite.name)
+            GameTooltip:AddLine('Left-click to search. Right-click to remove.')
+            GameTooltip:Show()
+            return
+        end
 		GameTooltip:AddLine(gsub(data.search.prettified, ';', '\n\n'), 255/255, 254/255, 250/255, true)
 		GameTooltip:Show()
 	end,
@@ -103,8 +154,12 @@ function get_auto_buy_validator()
 			end
 		end
 	end
+	if getn(validators) == 0 then return nil end
 	return function(record)
-		return aux.any(validators, function(validator) return validator(record) end)
+		for i = 1, getn(validators) do
+			if validators[i](record) then return true end
+		end
+		return false
 	end
 end
 
@@ -120,8 +175,12 @@ function get_auto_bid_validator()
 			end
 		end
 	end
+	if getn(validators) == 0 then return nil end
 	return function(record)
-		return aux.any(validators, function(validator) return validator(record) end)
+		for i = 1, getn(validators) do
+			if validators[i](record) then return true end
+		end
+		return false
 	end
 end
 

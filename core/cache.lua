@@ -102,18 +102,11 @@ end
 function M.item_info(item_id)
 	local data_string = aux.account_data.items[item_id]
 	if data_string then
-		local cached_data = persistence.read(items_schema, data_string)
-		return T.map(
-			'name', cached_data.name,
-			'itemstring', 'item:' .. item_id .. ':0:0:0',
-			'quality', cached_data.quality,
-			'level', cached_data.level,
-			'class', cached_data.class,
-			'subclass', cached_data.subclass,
-			'slot', cached_data.slot,
-			'max_stack', cached_data.max_stack,
-			'texture', cached_data.texture
-		)
+		-- The parser already returns every item field. Transfer ownership
+		-- of the decoded tuple instead of copying it into a second table.
+		local result = T.static(persistence.read(items_schema, data_string))
+		result.itemstring = 'item:' .. item_id .. ':0:0:0'
+		return result
 	end
 end
 
@@ -169,13 +162,71 @@ function merchant_sell_scan()
 	end
 end
 
-function scan_wdb(item_id)
-	item_id = item_id or MIN_ITEM_ID
+local found_item, finished, name_reader, retried
+
+-- VARIABLES_LOADED can precede the client populating its item cache.
+-- Retry a completely empty index once, after login, only with cache-only APIs.
+function aux.handle.LOAD2()
+	if found_item then return end
+	if type(DP_GetCachedItemIds) ~= 'function' and
+		not (C_Item and type(C_Item.IsItemDataCachedByID) == 'function') then return end
+	aux.thread(aux.when, aux.later(8), function()
+		if finished and not found_item and not retried then
+			retried = true
+			scan_wdb()
+		end
+	end)
+end
+
+local function before(a, b)
+	local x, y = strlen(a), strlen(b)
+	return x < y or (x == y and a < b)
+end
+
+function scan_wdb(cursor, cached_ids)
+	if not cursor then
+		found_item, finished = false, false
+		name_reader = C_Item and C_Item.GetItemNameByID
+		if type(name_reader) ~= 'function' then name_reader = nil end
+	end
+	if not cursor and type(DP_GetCachedItemIds) == 'function' then
+		local ok, ids = pcall(DP_GetCachedItemIds, MIN_ITEM_ID, MAX_ITEM_ID)
+		if ok and type(ids) == 'table' then
+			local fallback = retried and C_Item and type(C_Item.IsItemDataCachedByID) == 'function'
+			if table.getn(ids) > 0 or not fallback then cached_ids = ids end
+		end
+	end
+	cursor = cursor or MIN_ITEM_ID
+	local last = cached_ids and table.getn(cached_ids) or MAX_ITEM_ID
 
 	local processed, scanned = 0, 0
-	while processed <= 100 and scanned < WDB_SCAN_ID_BUDGET and item_id <= MAX_ITEM_ID do
-		local itemstring = 'item:' .. item_id
-		local name, _, quality, level, class, subclass, max_stack, slot, texture = GetItemInfo(itemstring)
+	-- ClassicAPI's GetItemInfo warms missing items. This scan only indexes
+	-- existing WDB entries; explicit population remains in populate_wdb.
+	local is_cached = C_Item and C_Item.IsItemDataCachedByID
+	if type(is_cached) ~= 'function' then is_cached = nil end
+	while processed <= 100 and scanned < WDB_SCAN_ID_BUDGET and cursor <= last do
+		local item_id = cached_ids and cached_ids[cursor] or cursor
+		local itemstring
+		local name, _, quality, level, class, subclass, max_stack, slot, texture
+		local loaded = cached_ids or (is_cached and is_cached(item_id))
+		if (loaded and loaded ~= 0) or not is_cached then
+			-- NameByID can request uncached data. Only call it for confirmed
+			-- hits and keep the full lookup for new, missing or renamed items.
+			local known = aux.account_data.items[item_id]
+			local indexed
+			if loaded and known and name_reader then
+				local ok, base = pcall(name_reader, item_id)
+				if not ok then name_reader = nil
+				elseif type(base) == 'string' then
+					indexed = aux.account_data.item_ids[strlower(base)] == item_id
+				end
+			end
+			if not indexed then
+				itemstring = 'item:' .. item_id
+				name, _, quality, level, class, subclass, max_stack, slot, texture = GetItemInfo(itemstring)
+			end
+			if indexed or name then found_item = true end
+		end
 		if name then
 			local lower_name = strlower(name)
 			if not aux.account_data.item_ids[lower_name] then
@@ -198,19 +249,28 @@ function scan_wdb(item_id)
 			end
 		end
 		scanned = scanned + 1
-		item_id = item_id + 1
+		cursor = cursor + 1
 	end
 
-	if item_id <= MAX_ITEM_ID then
+	if cursor <= last then
 		if processed > 100 then
 			-- Preserve the original half-second pause when many new cached items are discovered.
-			aux.thread(aux.when, aux.later(.5), scan_wdb, item_id)
+			aux.thread(aux.when, aux.later(.5), scan_wdb, cursor, cached_ids)
 		else
 			-- Yield at least one frame when the ID budget is reached, avoiding a single 1..99999 burst.
-			aux.thread(aux.when, aux.later(0), scan_wdb, item_id)
+			aux.thread(aux.when, aux.later(0), scan_wdb, cursor, cached_ids)
 		end
 	else
-		sort(aux.account_data.auctionable_items, function(a, b) return strlen(a) < strlen(b) or (strlen(a) == strlen(b) and a < b) end)
+		-- A previous session may have ended mid-index. Check order even
+		-- when this login discovered no new auctionable items.
+		local names = aux.account_data.auctionable_items
+		for i = 2, table.getn(names) do
+			if before(names[i], names[i-1]) then
+				sort(names, before)
+				break
+			end
+		end
+		finished, name_reader = true, nil
 	end
 end
 

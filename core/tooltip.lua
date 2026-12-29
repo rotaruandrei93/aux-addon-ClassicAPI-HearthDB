@@ -14,20 +14,47 @@ local MONEY_ICON_SIZE = 11
 local MONEY_ICON_GAP = 1
 local MONEY_PART_GAP = 4
 local MONEY_SUFFIX_GAP = 6
+local MONEY_LABEL_GAP = 3
+local MONEY_TOOLTIP_PADDING = 12
 
 local tooltip_money_states = {}
 
-local function hide_money_rows(tooltip, reset_width)
+local function hide_money_rows(tooltip)
     local state = tooltip_money_states[tooltip]
     if not state then return end
+    if state.used > 0 then state.rows[1]:SetScript('OnUpdate', nil) end
     for _, row in state.rows do
         row:Hide()
     end
     state.used = 0
-    if reset_width and state.min_width > 0 then
-        tooltip:SetMinimumWidth(0)
-    end
     state.min_width = 0
+end
+
+-- The client can rebuild recipe lines in place when item data arrives.
+-- Follow a moved label, but never draw coins on a recycled description line.
+local function validate_money_rows(tooltip, state)
+    local count = tooltip:NumLines()
+    for i = 1, state.used do
+        local row = state.rows[i]
+        if row.line > count or row.label:GetText() ~= row.caption or not row.label:IsShown() then
+            local prefix = tooltip:GetName() .. 'TextLeft'
+            local found
+            for n = count, 1, -1 do
+                local label = getglobal(prefix .. n)
+                if label and label:IsShown() and label:GetText() == row.caption then
+                    row.line, row.label = n, label
+                    row:ClearAllPoints()
+                    row:SetPoint('LEFT', label, 'LEFT', label:GetStringWidth() + MONEY_LABEL_GAP, 0)
+                    found = true
+                    break
+                end
+            end
+            if not found then
+                hide_money_rows(tooltip)
+                return
+            end
+        end
+    end
 end
 
 local function money_state(tooltip)
@@ -37,9 +64,30 @@ local function money_state(tooltip)
     state = {rows = {}, used = 0, min_width = 0}
     tooltip_money_states[tooltip] = state
 
+    -- Bag tooltips and other addons can call Show again after our item hook.
+    -- Native layout only measures text, so keep the custom coins' width on
+    -- every subsequent layout, not just at the end of extend_tooltip.
+    state.check = function()
+        state.rows[1]:SetScript('OnUpdate', nil)
+        validate_money_rows(tooltip, state)
+    end
+    local clear = tooltip.ClearLines
+    tooltip.ClearLines = function(self)
+        hide_money_rows(self)
+        clear(self)
+    end
+    local show = tooltip.Show
+    tooltip.Show = function(self)
+        show(self)
+        if state.used > 0 then validate_money_rows(self, state) end
+        if state.used > 0 and self:GetWidth() < state.min_width then
+            self:SetWidth(state.min_width)
+        end
+    end
+
     local on_hide = tooltip:GetScript('OnHide')
     tooltip:SetScript('OnHide', function()
-        hide_money_rows(tooltip, true)
+        hide_money_rows(tooltip)
         if on_hide then on_hide() end
     end)
 
@@ -158,24 +206,44 @@ local function add_money_line(tooltip, label, value, color, suffix)
     end
 
     local r, g, b = color()
-    tooltip:AddDoubleLine(label, ' ', r, g, b, 1, 1, 1)
+    -- A blank right-hand FontString is not a reliable vertical anchor on
+    -- 1.12 clients. Reserve a real text line and follow its visible label.
+    tooltip:AddLine(label, r, g, b)
 
     local line_number = tooltip:NumLines()
     local left = getglobal(tooltip:GetName() .. 'TextLeft' .. line_number)
-    local right = getglobal(tooltip:GetName() .. 'TextRight' .. line_number)
     local row = acquire_money_row(tooltip)
-    local width = layout_money_row(row, value, suffix)
+    row.label, row.value, row.value_suffix = left, value, suffix
+    row.line, row.caption = line_number, label
+end
 
-    row:ClearAllPoints()
-    row:SetPoint('RIGHT', right, 'RIGHT', 0, 0)
-    row:Show()
+local function finish_money_layout(tooltip)
+    -- Custom child frames do not contribute to GameTooltip's automatic size.
+    -- Measure once after Show has laid out the text, including newly created
+    -- FontStrings, then enforce the completed coin rows' actual right edge.
+    tooltip:Show()
+    local state = tooltip_money_states[tooltip]
+    if not state or state.used == 0 then return end
 
-    local state = money_state(tooltip)
-    local min_width = left:GetStringWidth() + width + 32
-    if min_width > state.min_width then
-        state.min_width = min_width
-        tooltip:SetMinimumWidth(min_width)
+    local required_width = 0
+    for i = 1, state.used do
+        local row = state.rows[i]
+        local width = layout_money_row(row, row.value, row.value_suffix)
+        local label_width = row.label:GetStringWidth()
+        row:ClearAllPoints()
+        row:SetPoint('LEFT', row.label, 'LEFT', label_width + MONEY_LABEL_GAP, 0)
+        row:Show()
+        local right, left = row:GetRight(), tooltip:GetLeft()
+        if right and left then
+            required_width = max(required_width, right - left + MONEY_TOOLTIP_PADDING)
+        else
+            required_width = max(required_width, label_width + MONEY_LABEL_GAP + width + 2 * MONEY_TOOLTIP_PADDING)
+        end
     end
+    state.min_width = required_width
+    if tooltip:GetWidth() < required_width then tooltip:SetWidth(required_width) end
+    -- One deferred check for native changes that bypass the Lua Show hook.
+    state.rows[1]:SetScript('OnUpdate', state.check)
 end
 
 local game_tooltip_hooks, game_tooltip_money = {}, 0
@@ -185,15 +253,17 @@ function aux.handle.LOAD()
 	do
 		local inside_hook = false
 	    for name, f in game_tooltip_hooks do
-	        local name, f = name, f
-	        aux.hook(name, GameTooltip, T.vararg-function(arg)
-                game_tooltip_money = 0
-                inside_hook = true
-	            local tmp = T.list(aux.orig[GameTooltip][name](unpack(arg)))
-	            inside_hook = false
-	            f(unpack(arg))
-	            return T.unpack(tmp)
-	        end)
+            if type(GameTooltip[name]) == 'function' then
+                local name, f = name, f
+                aux.hook(name, GameTooltip, T.vararg-function(arg)
+                    game_tooltip_money = 0
+                    inside_hook = true
+                    local tmp = T.list(aux.orig[GameTooltip][name](unpack(arg)))
+                    inside_hook = false
+                    f(unpack(arg))
+                    return T.unpack(tmp)
+                end)
+            end
 	    end
         SetTooltipMoney = SetTooltipMoney
         _G.SetTooltipMoney = T.vararg-function(arg)
@@ -215,6 +285,22 @@ function aux.handle.LOAD()
         end
         return T.unpack(tmp)
     end)
+end
+
+local function vendor_sell_price(item_id)
+    local api = C_Item
+    -- Aux prices charged items per charge; retain its existing path for those.
+    -- ClassicAPI returns a per-item value and can request data on a cache miss.
+    if item_id and not info.max_item_charges(item_id) and api
+        and type(api.IsItemDataCachedByID) == 'function'
+        and type(api.GetItemSellPriceByID) == 'function' then
+        local ok, cached = pcall(api.IsItemDataCachedByID, item_id)
+        if ok and cached then
+            local good, price = pcall(api.GetItemSellPriceByID, item_id)
+            if good and type(price) == 'number' and price >= 0 then return price end
+        end
+    end
+    return info.merchant_info(item_id)
 end
 
 function M.extend_tooltip(tooltip, link, quantity)
@@ -250,13 +336,14 @@ function M.extend_tooltip(tooltip, link, quantity)
         end
     end
     if settings.merchant_sell then
-        local price = info.merchant_info(item_id)
-		if price == nil and ShaguTweaks and ShaguTweaks.SellValueDB[item_id] ~= nil then
+        local price = vendor_sell_price(item_id)
+        local vendor_prices = ShaguTweaks and ShaguTweaks.SellValueDB
+		if price == nil and type(vendor_prices) == 'table' and type(vendor_prices[item_id]) == 'number' then
 			local charges = 1
 			if info.max_item_charges(item_id) ~= nil then 
 				charges=info.max_item_charges(item_id) 
 			end
-			price = ShaguTweaks.SellValueDB[item_id] / charges
+			price = vendor_prices[item_id] / charges
 		end
         if price ~= 0 then
             if price then
@@ -266,24 +353,26 @@ function M.extend_tooltip(tooltip, link, quantity)
             end
         end
     end
-    local auctionable = not item_info or info.auctionable(T.temp-info.tooltip('link', item_info.itemstring), item_info.quality)
-    local item_key = (item_id or 0) .. ':' .. (suffix_id or 0)
-    local value = history.value(item_key)
-    if auctionable then
-        if settings.value then
-            if value then
-                add_money_line(tooltip, 'Auction:', value * quantity, aux.color.tooltip.value)
-            else
-                tooltip:AddLine('Auction: ' .. UNKNOWN, aux.color.tooltip.value())
+    if settings.value or settings.daily then
+        local auctionable = not item_info or info.auctionable(T.temp-info.tooltip('link', item_info.itemstring), item_info.quality)
+        if auctionable then
+            local item_key = (item_id or 0) .. ':' .. (suffix_id or 0)
+            local value = history.value(item_key)
+            if settings.value then
+                if value then
+                    add_money_line(tooltip, 'Auction:', value * quantity, aux.color.tooltip.value)
+                else
+                    tooltip:AddLine('Auction: ' .. UNKNOWN, aux.color.tooltip.value())
+                end
             end
-        end
-        if settings.daily then
-            local market_value = history.market_value(item_key)
-            if market_value then
-                local percentage = '(' .. gui.percentage_historical(aux.round(market_value / value * 100)) .. ')'
-                add_money_line(tooltip, 'Today:', market_value * quantity, aux.color.tooltip.value, percentage)
-            else
-                tooltip:AddLine('Today: ' .. UNKNOWN, aux.color.tooltip.value())
+            if settings.daily then
+                local market_value = history.market_value(item_key)
+                if market_value then
+                    local percentage = '(' .. gui.percentage_historical(aux.round(market_value / value * 100)) .. ')'
+                    add_money_line(tooltip, 'Today:', market_value * quantity, aux.color.tooltip.value, percentage)
+                else
+                    tooltip:AddLine('Today: ' .. UNKNOWN, aux.color.tooltip.value())
+                end
             end
         end
     end
@@ -299,7 +388,7 @@ function M.extend_tooltip(tooltip, link, quantity)
             tooltip:SetMinimumWidth(state.min_width)
         end
     end
-    tooltip:Show()
+    finish_money_layout(tooltip)
 end
 
 function game_tooltip_hooks:SetHyperlink(itemstring)
@@ -322,6 +411,14 @@ function game_tooltip_hooks:SetLootItem(slot)
 	local link = GetLootSlotLink(slot)
     if link then
         extend_tooltip(GameTooltip, link, aux.select(3, GetLootSlotInfo(slot)))
+    end
+end
+
+function game_tooltip_hooks:SetLootRollItem(roll_id)
+    local link = GetLootRollItemLink(roll_id)
+    if link then
+        local _, _, quantity = GetLootRollItemInfo(roll_id)
+        extend_tooltip(GameTooltip, link, quantity or 1)
     end
 end
 
@@ -362,7 +459,45 @@ end
 function game_tooltip_hooks:SetInventoryItem(unit, slot)
 	local link = GetInventoryItemLink(unit, slot)
     if link then
-        extend_tooltip(GameTooltip, link, 1)
+        local quantity = IsShiftKeyDown() and GetInventoryItemCount(unit, slot)
+        extend_tooltip(GameTooltip, link, quantity and quantity > 0 and quantity or 1)
+    end
+end
+
+function game_tooltip_hooks:SetTradePlayerItem(slot)
+    local link = GetTradePlayerItemLink(slot)
+    if link then
+        local _, _, quantity = GetTradePlayerItemInfo(slot)
+        extend_tooltip(GameTooltip, link, quantity or 1)
+    end
+end
+
+function game_tooltip_hooks:SetTradeTargetItem(slot)
+    local link = GetTradeTargetItemLink(slot)
+    if link then
+        local _, _, quantity = GetTradeTargetItemInfo(slot)
+        extend_tooltip(GameTooltip, link, quantity or 1)
+    end
+end
+
+-- These link APIs are optional on the 1.12 client.
+if type(GetSendMailItemLink) == 'function' then
+    function game_tooltip_hooks:SetSendMailItem(index)
+        local link = GetSendMailItemLink(index)
+        if link then
+            local _, _, quantity = GetSendMailItem(index)
+            extend_tooltip(GameTooltip, link, quantity or 1)
+        end
+    end
+end
+
+if type(GetBuybackItemLink) == 'function' then
+    function game_tooltip_hooks:SetBuybackItem(slot)
+        local link = GetBuybackItemLink(slot)
+        if link then
+            local _, _, _, quantity = GetBuybackItemInfo(slot)
+            extend_tooltip(GameTooltip, link, quantity or 1)
+        end
     end
 end
 

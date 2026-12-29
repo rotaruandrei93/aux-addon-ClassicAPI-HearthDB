@@ -112,6 +112,7 @@ function handle.LOAD()
             characters = {},
             recent_searches = {},
             favorite_searches = {},
+            item_favorites = {},
         })
     end
 end
@@ -122,6 +123,7 @@ function handle.LOAD2()
 		key = format('%s|%s', GetCVar'realmName', 'Horde')
 	end
     aux.faction[key] = aux.faction[key] or {}
+    M.market_label = GetCVar'realmName' .. (GetCVar'realmName' == 'Nordanaar' and ' (both factions)' or ' (' .. UnitFactionGroup'player' .. ')')
     M.faction_data = assign(aux.faction[key], {
         history = {},
         post = {},

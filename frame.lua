@@ -2,6 +2,55 @@ module 'aux'
 
 local gui = require 'aux.gui'
 
+local drag_outline
+
+local function stop_window_drag(apply_position)
+    if not drag_outline or not drag_outline.owner then return end
+    local owner = drag_outline.owner
+    drag_outline:StopMovingOrSizing()
+    local left, top = drag_outline:GetLeft(), drag_outline:GetTop()
+    drag_outline.owner = nil
+    drag_outline:Hide()
+    if apply_position and left and top then
+        owner:ClearAllPoints()
+        owner:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', left, top)
+    end
+end
+
+local function start_window_drag()
+    local owner = this
+    local left, top = owner:GetLeft(), owner:GetTop()
+    if not left or not top then return end
+    stop_window_drag(false)
+    if not drag_outline then
+        drag_outline = CreateFrame('Frame', 'AuxDragOutline', UIParent)
+        drag_outline:SetFrameStrata('FULLSCREEN_DIALOG')
+        drag_outline:SetMovable(true)
+        drag_outline:EnableMouse(true)
+        drag_outline:SetClampedToScreen(true)
+        drag_outline:SetBackdrop({
+            bgFile = [[Interface\Tooltips\UI-Tooltip-Background]],
+            edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]],
+            tile = true, tileSize = 16, edgeSize = 16,
+            insets = {left = 4, right = 4, top = 4, bottom = 4},
+        })
+        drag_outline:SetBackdropColor(0, 0, 0, .3)
+        drag_outline:SetBackdropBorderColor(1, 1, 1, .9)
+        drag_outline:SetScript('OnMouseUp', function()
+            if arg1 == 'LeftButton' then stop_window_drag(true) end
+        end)
+    end
+    -- Both frames have UIParent as parent, so matching scale preserves coordinates.
+    drag_outline:SetScale(owner:GetScale())
+    drag_outline:SetWidth(owner:GetWidth())
+    drag_outline:SetHeight(owner:GetHeight())
+    drag_outline:ClearAllPoints()
+    drag_outline:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', left, top)
+    drag_outline.owner = owner
+    drag_outline:Show()
+    drag_outline:StartMoving()
+end
+
 function handle.LOAD()
 	for _, v in ipairs(tab_info) do
 		tabs:create_tab(v.name)
@@ -14,6 +63,7 @@ function handle.INIT_UI()
         tinsert(UISpecialFrames, 'aux_frame')
         if not gui.blizzard_skin() then
             gui.set_window_style(frame)
+            if gui.get_theme() == 'modern' then frame:SetBackdropColor(24/255, 24/255, 24/255, .98) end
         end
         gui.set_size(frame, 768, 447)
         if gui.blizzard_skin() then
@@ -22,18 +72,25 @@ function handle.INIT_UI()
             frameBorder:SetHeight(frame:GetHeight() + 24)
             frameBorder:SetPoint('CENTER', frame, 'CENTER')
             frameBorder:SetBackdrop({edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], edgeSize = 24, 
-                tile = true, tileSize = 24, bgFile = [[Interface\DialogFrame\UI-DialogBox-Background]], 
+                tile = true, tileSize = 24, bgFile = [[Interface\Buttons\WHITE8X8]],
                 insets = { 
                     left = 6, right = 6, top = 6, bottom = 6 }})
+            frameBorder:SetBackdropColor(24/255, 24/255, 24/255, .98)
         end
         frame:SetPoint('LEFT', 100, 0)
         frame:SetToplevel(true)
         frame:SetMovable(true)
         frame:EnableMouse(true)
         frame:SetClampedToScreen(true)
-        frame:CreateTitleRegion():SetAllPoints()
+        frame:RegisterForDrag('LeftButton')
+        frame:SetScript('OnDragStart', start_window_drag)
+        frame:SetScript('OnDragStop', function() stop_window_drag(true) end)
         frame:SetScript('OnShow', function() PlaySound('AuctionWindowOpen') end)
-        frame:SetScript('OnHide', function() PlaySound('AuctionWindowClose'); CloseAuctionHouse() end)
+        frame:SetScript('OnHide', function()
+            stop_window_drag(false)
+            PlaySound('AuctionWindowClose')
+            CloseAuctionHouse()
+        end)
         frame.content = CreateFrame('Frame', nil, frame)
         frame.content:SetPoint('TOPLEFT', 4, -80)
         frame.content:SetPoint('BOTTOMRIGHT', -4, gui.pfui_native() and 31 or 35)
@@ -69,7 +126,7 @@ function handle.INIT_UI()
         if gui.blizzard_skin() then
             local texture = aux_frame.content:CreateTexture(nil, 'ARTWORK')
             gui.set_size(texture, 145, 34)
-            texture:SetTexture('Interface\\MoneyFrame\\UI-MONEYFRAME-BORDER')
+            texture:SetTexture('Interface\\AddOns\\aux-addon\\textures\\UI-MONEYFRAME-BORDER')
             texture:SetPoint('TOPRIGHT', money_frame, -6, 4)
         end
     end

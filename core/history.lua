@@ -20,7 +20,8 @@ local persistence = require 'aux.util.persistence'
 
 local history_schema = {'tuple', '#', {next_push='number'}, {daily_min_buyout='number'}, {data_points={'list', ';', {'tuple', '@', {value='number'}, {time='number'}}}}}
 
-local value_cache = {}
+-- Store scalars instead of retaining a two-field table per priced item.
+local value_cache, value_until = {}, {}
 local daily_min_cache = {}
 local daily_min_cache_until = 0
 
@@ -40,8 +41,9 @@ local MIGRATE_ROWS = 100    -- legacy rows copied per step
 local db                    -- HearthDB handle (nil: HearthDB missing or failed, SavedVariables are used)
 local scope                 -- 'realm|faction', same key SavedVariables use
 local raw_cache = {}        -- item_key -> serialized record (false: known to be missing)
-local pending, pending_count = {}, 0
+local pending, pending_count = {}, 0 -- item_key -> serialized record waiting to be written (false: delete it)
 local flush_scheduled
+local in_flight = 0         -- background writes that have not reported back yet
 
 local function sql_escape(str)
 	return (gsub(str, "'", "''"))
@@ -56,10 +58,10 @@ local function db_failed(reason, batch)
 	aux.print(aux.color.orange('HearthDB problem, price history uses SavedVariables until you reload: ' .. tostring(reason)))
 	-- never lose data: whatever was not written yet goes to SavedVariables
 	if batch then
-		for item_key, str in batch do data[item_key] = str end
+		for item_key, str in batch do data[item_key] = str or nil end
 	end
 	for item_key, str in pending do
-		data[item_key] = str
+		data[item_key] = str or nil
 		pending[item_key] = nil
 	end
 	pending_count = 0
@@ -109,7 +111,11 @@ local function flush(sync)
 	if not db or pending_count == 0 then return end
 	local statements, batch, n = {'BEGIN;'}, {}, 0
 	for item_key, str in pending do
-		tinsert(statements, format("INSERT OR REPLACE INTO history VALUES ('%s','%s','%s');", sql_escape(scope), sql_escape(item_key), sql_escape(str)))
+		if str then
+			tinsert(statements, format("INSERT OR REPLACE INTO history VALUES ('%s','%s','%s');", sql_escape(scope), sql_escape(item_key), sql_escape(str)))
+		else
+			tinsert(statements, format("DELETE FROM history WHERE scope='%s' AND item_key='%s';", sql_escape(scope), sql_escape(item_key)))
+		end
 		batch[item_key] = str
 		pending[item_key] = nil
 		pending_count = pending_count - 1
@@ -126,13 +132,14 @@ local function flush(sync)
 		end
 	else
 		local ok, err = pcall(HDB_ExecuteAsync, db, sql, function(_, write_error)
+			in_flight = in_flight - 1
 			if write_error then
 				pcall(HDB_ClearPoison, db)
 				pcall(HDB_Execute, db, 'ROLLBACK') -- harmless when no transaction is open
 				db_failed(write_error, batch)
 			end
 		end)
-		if not ok then db_failed(err, batch) end
+		if ok then in_flight = in_flight + 1 else db_failed(err, batch) end
 		if pending_count > 0 then schedule_flush() end
 	end
 end
@@ -164,13 +171,16 @@ local function start_migration()
 	local keys = {}
 	for item_key in data do tinsert(keys, item_key) end
 	local total = getn(keys)
-	local function finish()
+	local function finish(attempt)
 		local ok, rows = pcall(HDB_Query, db, format("SELECT COUNT(*) AS n FROM history WHERE scope='%s'", sql_escape(scope)))
 		if ok and rows and rows[1] and (tonumber(rows[1].n) or 0) >= total then
 			aux.faction_data.history_migrated = true
 			if total > 0 then
 				aux.print('price history of ' .. total .. ' items copied to HearthDB. Type ' .. aux.color.blue'/aux hdb clean' .. ' to remove the old copy from SavedVariables.')
 			end
+		elseif db and attempt < 5 then
+			-- the background writer has not caught up yet
+			return aux.when(aux.later(5), finish, attempt + 1)
 		end
 	end
 	local function step(index)
@@ -198,7 +208,7 @@ local function start_migration()
 		if index <= total then
 			return aux.when(aux.later(.25), step, index)
 		else
-			return aux.when(aux.later(3), finish)
+			return aux.when(aux.later(3), finish, 1)
 		end
 	end
 	if total == 0 then
@@ -250,7 +260,7 @@ end
 do
 	local next_push = 0
 	function get_next_push()
-		if time() > next_push then
+		if time() >= next_push then
 			local date = date('*t')
 			date.hour, date.min, date.sec = 24, 0, 0
 			next_push = time(date)
@@ -285,10 +295,35 @@ end
 function write_record(item_key, record)
 	put_raw(item_key, persistence.write(history_schema, record))
 	daily_min_cache[item_key] = record.daily_min_buyout or false
-	if value_cache[item_key] then
-		T.release(value_cache[item_key])
-		value_cache[item_key] = nil
+	value_cache[item_key], value_until[item_key] = nil, nil
+end
+
+-- For current-day observations only the daily minimum changes. Preserve the
+-- packed sample tail verbatim.
+local function observe(item_key, price, now)
+	local cached = daily_min_cache[item_key]
+	if cached and price >= cached then return false end
+	local packed = get_raw(item_key)
+	if packed then
+		local _, last, stamp, minimum = strfind(packed, '^(%d+)#(%d*)#')
+		if stamp and tonumber(stamp) > now then
+			local previous = tonumber(minimum)
+			if previous and price >= previous then
+				daily_min_cache[item_key] = previous
+				return false
+			end
+			put_raw(item_key, stamp .. '#' .. price .. strsub(packed, last))
+			daily_min_cache[item_key] = price
+			value_cache[item_key], value_until[item_key] = nil, nil
+			return true
+		end
 	end
+	local record = read_record(item_key)
+	daily_min_cache[item_key] = record.daily_min_buyout or false
+	if price >= (record.daily_min_buyout or aux.huge) then return false end
+	record.daily_min_buyout = price
+	write_record(item_key, record)
+	return true
 end
 
 local data_sharer = CreateFrame("Frame", "aux_data_sharer")
@@ -311,42 +346,20 @@ data_sharer:SetScript("OnEvent", function()
 	local now = time()
 	refresh_daily_min_cache(now)
 
-	local cached_min = daily_min_cache[item_key]
-	if cached_min and unit_buyout_price >= cached_min then
-		return
-	end
-
-	local item_record = read_record(item_key)
-	local daily_min_buyout = item_record.daily_min_buyout
-	daily_min_cache[item_key] = daily_min_buyout or false
-
-	if unit_buyout_price < (daily_min_buyout or aux.huge) then
-		item_record.daily_min_buyout = unit_buyout_price
-		write_record(item_key, item_record)
-	end
-	-- print(arg1)
+	observe(item_key, unit_buyout_price, now)
 end)
 
 function M.process_auction(auction_record, pages)
 	if auction_record.buyout_price <= 0 then return end
 
-	local item_key = auction_record.item_key
-	local unit_buyout_price = ceil(auction_record.buyout_price / auction_record.aux_quantity)
+	process_price(auction_record.item_key, ceil(auction_record.buyout_price / auction_record.aux_quantity), pages)
+end
+
+function M.process_price(item_key, unit_buyout_price, pages)
 	local now = time()
 	refresh_daily_min_cache(now)
 
-	local cached_min = daily_min_cache[item_key]
-	if cached_min and unit_buyout_price >= cached_min then
-		return
-	end
-
-	local item_record = read_record(item_key)
-	local daily_min_buyout = item_record.daily_min_buyout
-	daily_min_cache[item_key] = daily_min_buyout or false
-
-	if unit_buyout_price < (daily_min_buyout or aux.huge) then
-		item_record.daily_min_buyout = unit_buyout_price
-		write_record(item_key, item_record)
+	if observe(item_key, unit_buyout_price, now) then
 		--AuxAddon:SendCommMessage("GUILD", item_key, unit_buyout_price) relies on acecomm
 		if aux.account_data.sharing then
 			if (tonumber(pages) or 0) < 15 then --to avoid sharing data when people do searches without a keyword "full scans"
@@ -375,8 +388,10 @@ function M.data_points(item_key)
 end
 
 function M.value(item_key)
+	if not data then return nil end
 	local now = time()
-	if not value_cache[item_key] or value_cache[item_key].next_push <= now then
+	if not value_until[item_key] or value_until[item_key] <= now then
+		if not get_raw(item_key) then return nil end
 		local item_record, value
 		item_record = read_record(item_key)
 		if getn(item_record.data_points) > 0 then
@@ -392,12 +407,13 @@ function M.value(item_key)
 		else
 			value = item_record.daily_min_buyout
 		end
-		value_cache[item_key] = T.map('value', value, 'next_push', item_record.next_push)
+		value_cache[item_key], value_until[item_key] = value, item_record.next_push
 	end
-	return value_cache[item_key].value
+	return value_cache[item_key]
 end
 
 function M.market_value(item_key)
+	if not data or not get_raw(item_key) then return nil end
 	return read_record(item_key).daily_min_buyout
 end
 
@@ -423,6 +439,95 @@ function push_record(item_record)
 	item_record.next_push, item_record.daily_min_buyout = get_next_push(), nil
 end
 
+
+-- Maintenance access (core/maintenance.lua). Works on whichever storage is active.
+
+-- While old SavedVariables history is still being copied, deleted rows could be copied back.
+function M.maintenance_ready()
+	return not db or aux.faction_data.history_migrated and true or false
+end
+
+function M.raw(item_key)
+	return data and get_raw(item_key)
+end
+
+function M.count()
+	if db then
+		flush(true)
+	end
+	if db then
+		local ok, rows = pcall(HDB_Query, db, format("SELECT COUNT(*) AS n FROM history WHERE scope='%s'", sql_escape(scope)))
+		if ok and rows and rows[1] then return tonumber(rows[1].n) or 0 end
+	end
+	local n = 0
+	for _ in data do n = n + 1 end
+	return n
+end
+
+-- Returns a function yielding (item_key, serialized record) for every record of this market.
+-- Yielded records may be expired while iterating. With HearthDB, rows are read in small pages.
+function M.records()
+	if db then flush(true) end
+	if not db then
+		local source, key = data, next(data)
+		return function()
+			if key == nil then return end
+			local current = key
+			-- advance before the caller can remove the current key
+			key = next(source, current)
+			return current, source[current]
+		end
+	end
+	local rows, index, last, done = nil, 0, nil, false
+	return function()
+		if not rows or index >= getn(rows) then
+			if done or not db then return end
+			local ok, result = pcall(HDB_Query, db, format("SELECT item_key, data FROM history WHERE scope='%s'%s ORDER BY item_key LIMIT 100",
+				sql_escape(scope), last and format(" AND item_key>'%s'", sql_escape(last)) or ''))
+			if not ok then
+				db_failed(result)
+				return
+			end
+			rows, index = result or {}, 0
+			if getn(rows) < 100 then done = true end
+			if getn(rows) == 0 then return end
+			last = rows[getn(rows)].item_key
+		end
+		index = index + 1
+		local row = rows[index]
+		-- a cached record is newer than the page read from the database
+		local cached = raw_cache[row.item_key]
+		if cached == nil then cached = row.data end
+		return row.item_key, cached
+	end
+end
+
+-- Removing a price must also release the minimum used to skip higher bids.
+function M.expire(item_key, expected)
+	if not data or get_raw(item_key) ~= expected then return false end
+	data[item_key] = nil
+	if db then put_raw(item_key, false) end
+	daily_min_cache[item_key] = nil
+	value_cache[item_key], value_until[item_key] = nil, nil
+	return true
+end
+
+-- Detach the old records and all derived prices together, without forcing GC.
+function M.purge(expected)
+	if not data or data ~= expected or data ~= aux.faction_data.history then return false end
+	if db then
+		-- a background write landing after the delete would bring old prices back
+		if in_flight > 0 or not maintenance_ready() then return false end
+		local ok = pcall(HDB_Execute, db, format("DELETE FROM history WHERE scope='%s'", sql_escape(scope)))
+		if not ok then return false end
+		raw_cache, pending, pending_count = {}, {}, 0
+	end
+	data = {}
+	aux.faction_data.history = data
+	value_cache, value_until, daily_min_cache = {}, {}, {}
+	daily_min_cache_until = 0
+	return true
+end
 
 function M.hdb_report()
 	local legacy_count = 0

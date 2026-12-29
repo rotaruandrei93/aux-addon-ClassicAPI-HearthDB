@@ -45,8 +45,7 @@ function aux.handle.INIT_UI()
         status_bar:SetWidth(210)
         status_bar:SetHeight(25)
         status_bar:SetPoint('TOPLEFT', aux.frame.content, 'BOTTOMLEFT', 0, -gui.gap(6))
-        status_bar:update_status(1, 0)
-        status_bar:set_text('')
+        status_bar:reset()
     end
     do
         local btn = gui.button(frame)

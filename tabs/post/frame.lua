@@ -31,7 +31,7 @@ function aux.handle.INIT_UI()
     frame.inventory:SetPoint('BOTTOMLEFT', 0, 0)
 
     frame.parameters = gui.panel(frame.content)
-    frame.parameters:SetHeight(173)
+    frame.parameters:SetHeight(191)
     frame.parameters:SetPoint('TOPLEFT', frame.inventory, 'TOPRIGHT', THEME_PADDING, 0)
     frame.parameters:SetPoint('TOPRIGHT', 0, 0)
 
@@ -132,8 +132,7 @@ function aux.handle.INIT_UI()
         status_bar:SetWidth(210)
         status_bar:SetHeight(25)
         status_bar:SetPoint('TOPLEFT', aux.frame.content, 'BOTTOMLEFT', 0, -gui.gap(6))
-        status_bar:update_status(1, 1)
-        status_bar:set_text('')
+        status_bar:reset()
     end
     do
         local btn = gui.button(frame.parameters)
@@ -317,7 +316,7 @@ function aux.handle.INIT_UI()
             end
         end)
         editbox.formatter = function() return money.to_string(get_unit_buyout_price(), true) end
-        editbox.char = function() set_buyout_selection(); set_unit_buyout_price(money.from_string(this:GetText())) end
+        editbox.char = function() set_buyout_selection(); set_unit_buyout_price(money.from_string(this:GetText())); update_sale_comparison() end
         editbox.change = function() refresh = true end
         editbox.enter = function() this:ClearFocus() end
         editbox.focus_loss = function()
@@ -346,6 +345,15 @@ function aux.handle.INIT_UI()
         local label = gui.label(frame.parameters, gui.font_size.medium)
         label:SetPoint('TOPLEFT', unit_buyout_price_input, 'BOTTOMLEFT', 0, -24)
         vendor_price_label = label
+    end
+
+    do
+        local label = gui.label(frame.parameters, gui.font_size.small)
+        label:SetPoint('BOTTOMLEFT', frame.parameters, 'BOTTOMLEFT', 8, 4)
+        label:SetWidth(520)
+        label:SetJustifyH('LEFT')
+        sale_comparison = label
+        label:Hide()
     end
 
     function aux.handle.LOAD()

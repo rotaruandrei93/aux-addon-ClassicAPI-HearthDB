@@ -151,7 +151,27 @@ function scan_page(i)
 		end
 	end
 
-	local auction_info = info.auction(i, get_state().params.type)
+	local state = get_state()
+	local params = state.params
+	if params.history_only and state.page and not params.auto_buy_validator
+			and not params.auto_bid_validator and params.history_only() and get_query().blizzard_query then
+		local link = GetAuctionItemLink('list', i)
+		if link then
+			local _, _, count, _, _, _, _, _, buyout, _, _, owner = GetAuctionItemInfo('list', i)
+			if buyout and buyout > 0 and (owner or params.ignore_owner or aux.account_data.ignore_owner) then
+				local id, suffix = info.parse_link(link)
+				-- Only charged items still need an auction tooltip beyond the display cap.
+				if info.max_item_charges(id) then
+					local record = info.auction(i, 'list')
+					if record then history.process_auction(record, last_page(state.total_auctions)) end
+				elseif count and count > 0 then
+					history.process_price(id .. ':' .. suffix, ceil(buyout / count), last_page(state.total_auctions))
+				end
+			end
+		end
+		return scan_page(i + 1)
+	end
+	local auction_info = info.auction(i, params.type)
 	if auction_info and (auction_info.owner or get_state().params.ignore_owner or aux.account_data.ignore_owner) then
 		auction_info.index = i
 		auction_info.page = get_state().page
@@ -275,9 +295,9 @@ end
 
 function owner_data_complete()
     for i = 1, PAGE_SIZE do
-        local auction_info = info.auction(i, 'list')
-        if auction_info and not auction_info.owner then
-	        return false
+        if GetAuctionItemLink('list', i) then
+            local _, _, _, _, _, _, _, _, _, _, _, owner = GetAuctionItemInfo('list', i)
+            if not owner then return false end
         end
     end
     return true

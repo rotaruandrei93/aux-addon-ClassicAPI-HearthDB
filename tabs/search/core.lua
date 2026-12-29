@@ -19,8 +19,15 @@ function aux.handle.LOAD()
 	set_subtab(SAVED)
 end
 
+function M.set_grouped(enabled)
+    aux.account_data.grouped_buying = enabled
+    grouped_buying_button:SetText(enabled and 'Grouped: On' or 'Grouped: Off')
+    current_search().table:Reset()
+end
+
 function tab.OPEN()
     frame:Show()
+    grouped_buying_button:SetText(aux.account_data.grouped_buying and 'Grouped: On' or 'Grouped: Off')
     update_search_listings()
     update_filter_display()
 end

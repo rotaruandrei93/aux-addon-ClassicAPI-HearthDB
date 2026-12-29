@@ -28,6 +28,28 @@ end
 
 do
 	local searches = {}
+
+	-- Keep navigation and filters. Listings and resume positions belong to
+	-- the closed AH session, including searches hidden behind other tabs.
+	function aux.handle.CLOSE()
+		for _, search in searches do
+			if search.active then scan.abort(search_scan_id) end
+			search.table:ClearDatabase()
+			search.records = search.table.records
+			search.active, search.continuation, search.dirty = false, nil, nil
+			search.auto_buy_validator, search.auto_bid_validator = nil, nil
+			search.status_bar:reset()
+		end
+		if current_search() then
+			current_search().table:Show()
+			update_continuation()
+			update_start_stop()
+		end
+		for _, button in ipairs({bid_button, buyout_button}) do
+			button:SetScript('OnClick', nil)
+			button:Disable()
+		end
+	end
 	local search_index = 1
 
 	function current_search()
@@ -66,13 +88,22 @@ do
 		update_continuation()
 	end
 
+	local function discard_search(search)
+		-- A forward search can still be scanning after navigating backwards.
+		if search.active then scan.abort(search_scan_id) end
+		search.table:ClearDatabase()
+		search.status_bar:Hide()
+	end
+
 	function new_search(filter_string, first_page, last_page, real_time)
 		while getn(searches) > search_index do
+			discard_search(searches[getn(searches)])
 			tremove(searches)
 		end
 		local search = T.map('records', T.acquire(), 'filter_string', filter_string, 'first_page', first_page, 'last_page', last_page, 'real_time', real_time)
 		tinsert(searches, search)
 		if getn(searches) > 5 then
+			discard_search(searches[1])
 			tremove(searches, 1)
 			tinsert(status_bars, tremove(status_bars, 1))
 			tinsert(tables, tremove(tables, 1))
@@ -80,8 +111,7 @@ do
 		end
 
 		search.status_bar = status_bars[getn(searches)]
-		search.status_bar:update_status(1, 1)
-		search.status_bar:set_text('')
+		search.status_bar:reset()
 
 		search.table = tables[getn(searches)]
 		search.table:SetSort(1, 2, 3, 4, 5, 6, 7, 8, 9)
@@ -228,6 +258,7 @@ function start_search(queries, continuation)
 	search_scan_id = scan.start{
 		type = 'list',
 		queries = queries,
+		history_only = function() return getn(search.records) >= 2000 end,
 		auto_buy_validator = search.auto_buy_validator,
 		auto_bid_validator = search.auto_bid_validator,
 		on_scan_start = function()
@@ -243,11 +274,15 @@ function start_search(queries, continuation)
 			total_scan_pages = total_scan_pages + (start_page - 1)
 			total_scan_pages = max(total_scan_pages, 1)
 			current_page = min(current_page, total_scan_pages)
-			search.status_bar:update_status((current_query - 1) / getn(queries), current_page / total_scan_pages)
+			search.status_bar:update_status((current_query - 1) / getn(queries), current_page / total_scan_pages,
+				(current_query - 1 + current_page / max(total_scan_pages, 1)) / getn(queries))
 			search.status_bar:set_text(format('Scanning %d / %d (Page %d / %d)', current_query, total_queries, current_page, total_scan_pages))
 		end,
 		on_page_scanned = function()
-			search.table:SetDatabase()
+			if search.dirty then
+				search.table:SetDatabase()
+				search.dirty = nil
+			end
 		end,
 		on_start_query = function(query)
 			current_query = current_query and current_query + 1 or start_query
@@ -256,6 +291,7 @@ function start_search(queries, continuation)
 		on_auction = function(auction_record, ctrl)
 			if getn(search.records) < 2000 then
 				tinsert(search.records, auction_record)
+				search.dirty = true
 				if getn(search.records) == 2000 then
 					StaticPopup_Show('AUX_SEARCH_TABLE_FULL')
 				end
@@ -291,7 +327,7 @@ function start_search(queries, continuation)
 	}
 end
 
-function M.execute(resume, real_time)
+function M.execute(resume, real_time, manual_only)
 
 	if resume then
 		real_time = current_search().real_time
@@ -338,8 +374,8 @@ function M.execute(resume, real_time)
 		search.first_page = first_page
 		search.last_page = last_page
 		search.real_time = real_time
-		search.auto_buy_validator = get_auto_buy_validator()
-		search.auto_bid_validator = get_auto_bid_validator()
+		search.auto_buy_validator = not manual_only and get_auto_buy_validator() or nil
+		search.auto_bid_validator = not manual_only and get_auto_bid_validator() or nil
 	end
 
 	local continuation = resume and current_search().continuation

@@ -35,27 +35,29 @@ function aux.handle.LOAD2()
 end
 
 function read_settings(item_key)
-	item_key = item_key or selected_item.key
+	item_key = item_key or (selected_item and selected_item.key)
+	if not item_key then return get_default_settings() end
 	return data[item_key] and persistence.read(settings_schema, data[item_key]) or get_default_settings()
 end
 function write_settings(settings, item_key)
-	item_key = item_key or selected_item.key
+	item_key = item_key or (selected_item and selected_item.key)
+	if not item_key then return end
 	data[item_key] = persistence.write(settings_schema, settings)
 end
 
 do
 	local bid_selections, buyout_selections = {}, {}
 	function get_bid_selection()
-		return bid_selections[selected_item.key]
+		return selected_item and bid_selections[selected_item.key]
 	end
 	function set_bid_selection(record)
-		bid_selections[selected_item.key] = record
+		if selected_item then bid_selections[selected_item.key] = record end
 	end
 	function get_buyout_selection()
-		return buyout_selections[selected_item.key]
+		return selected_item and buyout_selections[selected_item.key]
 	end
 	function set_buyout_selection(record)
-		buyout_selections[selected_item.key] = record
+		if selected_item then buyout_selections[selected_item.key] = record end
 	end
 end
 
@@ -320,6 +322,25 @@ function validate_parameters()
     post_button:Enable()
 end
 
+function update_sale_comparison()
+    if not selected_item or selected_item.max_charges or not selected_item.unit_vendor_price then
+        sale_comparison:Hide()
+        return
+    end
+    sale_comparison:Show()
+    local buyout = get_unit_buyout_price()
+    if buyout <= 0 then
+        sale_comparison:SetText('Set a buyout to compare auction and vendor proceeds.')
+        return
+    end
+    local size = stack_size_slider:GetValue()
+    local auction = aux.round(buyout * size)
+    local vendor = aux.round(selected_item.unit_vendor_price * size)
+    local difference = auction - vendor
+    sale_comparison:SetText('Per stack: AH ' .. money.to_string(auction, nil, true) .. ' | Vendor ' ..
+        money.to_string(vendor, nil, true) .. ' | Difference ' .. money.to_string(difference, nil, true) .. ' before fees')
+end
+
 function update_item_configuration()
 	if not selected_item then
         refresh_button:Disable()
@@ -385,6 +406,7 @@ function update_item_configuration()
 
         refresh_button:Enable()
 	end
+    update_sale_comparison()
 end
 
 function undercut(record, stack_size, stack)
@@ -490,11 +512,13 @@ function update_item(item)
     refresh = true
 end
 
+local bag_buffer = {}
+
 function update_inventory_records()
     local auctionable_map = T.temp-T.acquire()
     for slot in info.inventory() do
 	    T.temp(slot)
-	    local item_info = T.temp-info.container_item(unpack(slot))
+	    local item_info = T.temp-info.container_item(slot[1], slot[2], bag_buffer)
         if item_info then
             local charge_class = item_info.charges or 0
             if info.auctionable(item_info.tooltip, nil, true) and not item_info.lootable then

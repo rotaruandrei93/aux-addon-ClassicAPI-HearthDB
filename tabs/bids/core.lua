@@ -10,7 +10,13 @@ local tab = aux.tab 'Bids'
 
 auction_records = {}
 
+function aux.handle.CLOSE()
+    listing:ClearDatabase()
+    auction_records = listing.records
+end
+
 function tab.OPEN()
+    listing:Show()
     frame:Show()
     scan_bids()
 end

@@ -9,7 +9,13 @@ local tab = aux.tab 'Auctions'
 
 auction_records = T.acquire()
 
+function aux.handle.CLOSE()
+    listing:ClearDatabase()
+    auction_records = listing.records
+end
+
 function tab.OPEN()
+    listing:Show()
     frame:Show()
     scan_auctions()
 end

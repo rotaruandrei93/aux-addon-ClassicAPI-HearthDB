@@ -40,13 +40,29 @@ do
 	end
 end
 
-function M.container_item(bag, slot)
-	local link = GetContainerItemLink(bag, slot)
+function M.container_item(bag, slot, buffer)
+    local link, texture, count, locked, readable, lootable
+    local api = C_Container
+    if buffer and api and type(api.GetContainerItemInfo) == 'function' then
+        local item = api.GetContainerItemInfo(bag, slot, buffer)
+        if not item then return end
+        if item.hyperlink and item.iconFileID and type(item.stackCount) == 'number'
+            and item.hasLoot ~= nil then
+            link, texture, count = item.hyperlink, item.iconFileID, item.stackCount
+            locked, readable, lootable = item.isLocked, item.isReadable, item.hasLoot
+        end
+    end
+    if not link then
+        link = GetContainerItemLink(bag, slot)
+        if link then
+            local quality
+            texture, count, locked, quality, readable, lootable = GetContainerItemInfo(bag, slot)
+        end
+    end
     if link then
         local item_id, suffix_id, unique_id, enchant_id = parse_link(link)
         local item_info = T.temp-item(item_id, suffix_id, unique_id, enchant_id)
 
-        local texture, count, locked, quality, readable, lootable = GetContainerItemInfo(bag, slot) -- quality not working?
         local tooltip, tooltip_money = tooltip('bag', bag, slot)
         local max_charges = max_item_charges(item_id)
         local charges = max_charges and item_charges(tooltip)

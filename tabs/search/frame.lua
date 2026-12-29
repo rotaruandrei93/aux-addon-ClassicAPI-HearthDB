@@ -247,12 +247,33 @@ function aux.handle.INIT_UI()
         end)
     end
     do
+        local btn = gui.button(frame.results)
+        btn:SetPoint('TOPRIGHT', frame.results, 'TOPRIGHT', -4, -2)
+        btn:SetHeight(20)
+        btn:SetWidth(96)
+        btn:SetText('Grouped: Off')
+        grouped_buying_button = btn
+        btn:SetScript('OnClick', function()
+            set_grouped(not aux.account_data.grouped_buying)
+        end)
+    end
+    do
         local btn = gui.button(frame.saved)
         btn:SetPoint('TOPLEFT', status_bar_frame, 'TOPRIGHT', gui.gap(5), 0)
+        btn:SetWidth(64)
         btn:SetText('Favorite')
         btn:SetScript('OnClick', function()
             add_favorite(search_box:GetText())
         end)
+        item_favorites_button = gui.button(frame.saved)
+        item_favorites_button:SetPoint('LEFT', btn, 'RIGHT', 4, 0)
+        item_favorites_button:SetWidth(96)
+        item_favorites_button:SetScript('OnClick', toggle_item_favorites_view)
+        clear_recent_button = gui.button(frame.saved)
+        clear_recent_button:SetPoint('LEFT', item_favorites_button, 'RIGHT', 4, 0)
+        clear_recent_button:SetWidth(76)
+        clear_recent_button:SetText('Clear Log')
+        clear_recent_button:SetScript('OnClick', clear_recent_searches)
     end
     do
         local btn1 = gui.button(frame.filter)
@@ -275,7 +296,7 @@ function aux.handle.INIT_UI()
     end
     do
         local editbox = gui.editbox(frame.filter)
-        editbox.complete_item = completion.complete(function() return aux.account_data.auctionable_items end)
+        editbox.complete_item = completion.complete(function() return aux.account_data.auctionable_items end, true)
         editbox:SetPoint('TOPLEFT', 14, -FILTER_SPACING)
         editbox:SetWidth(260)
         editbox.char = function()
@@ -530,6 +551,9 @@ function aux.handle.INIT_UI()
         filter_display = scroll_child
     end
 
+    local results_body = CreateFrame('Frame', nil, frame.results)
+    results_body:SetPoint('TOPLEFT', 0, -24)
+    results_body:SetPoint('BOTTOMRIGHT', 0, 0)
     status_bars = {}
     tables = {}
     for _ = 1, 5 do
@@ -538,7 +562,9 @@ function aux.handle.INIT_UI()
         status_bar:Hide()
         tinsert(status_bars, status_bar)
 
-        local table = auction_listing.new(frame.results, 16, auction_listing.search_columns)
+        local table = auction_listing.new(results_body, 15, auction_listing.search_columns)
+        table.grouped_buying = true
+        table:SetHandler('OnItemFavorite', toggle_item_favorite)
         table:SetHandler('OnClick', function(row, button)
             if IsAltKeyDown() then
                 if current_search().table:GetSelection().record == row.record then

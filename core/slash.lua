@@ -20,7 +20,9 @@ function SlashCmdList.AUX(command)
 	if not command then return end
 	local arguments = aux.tokenize(command)
     local tooltip_settings = aux.character_data.tooltip
-    if arguments[1] == 'scale' and tonumber(arguments[2]) then
+    if arguments[1] == 'db' then
+        require('aux.core.maintenance').command(arguments[2], arguments[3], arguments[4])
+    elseif arguments[1] == 'scale' and tonumber(arguments[2]) then
     	local scale = tonumber(arguments[2])
 	    aux.frame:SetScale(scale)
 	    aux.account_data.scale = scale
@@ -85,6 +87,10 @@ function SlashCmdList.AUX(command)
 	elseif arguments[1] == 'show' and arguments[2] == 'hidden' then
 		aux.account_data.showhidden = not aux.account_data.showhidden
 		aux.print('show hidden ' .. status(aux.account_data.showhidden))
+    elseif arguments[1] == 'purchase' and arguments[2] == 'sidebar' then
+        aux.account_data.purchase_sidebar = not aux.account_data.purchase_sidebar
+        aux.print('Purchase sidebar ' .. status(aux.account_data.purchase_sidebar))
+        purchase_summary.refresh_sidebar()
 	elseif arguments[1] == 'purchase' and arguments[2] == 'summary' then
 		aux.account_data.purchase_summary = not aux.account_data.purchase_summary
 		aux.print('purchase summary ' .. status(aux.account_data.purchase_summary))
@@ -94,6 +100,7 @@ function SlashCmdList.AUX(command)
 		end
 	else
 		aux.print('Usage:')
+        aux.print('- db stats | preview [days] | apply | cancel | purge | auto [days/off]')
 		aux.print('- scale [' .. aux.color.blue(aux.account_data.scale) .. ']')
 		aux.print('- ignore owner [' .. status(aux.account_data.ignore_owner) .. ']')
 		aux.print('- undercut [' .. status(aux.account_data.undercut) .. ']')
@@ -115,6 +122,7 @@ function SlashCmdList.AUX(command)
             aux.color[aux.account_data.theme == 'pfui' and 'green' or 'red']('pfui') .. ']')
 		aux.print('- hdb (HearthDB status) | hdb clean (remove old SavedVariables copy of the price history)')
 		aux.print('- show hidden [' .. status(aux.account_data.showhidden) .. ']')
+		aux.print('- purchase sidebar [' .. status(aux.account_data.purchase_sidebar) .. ']')
 		aux.print('- purchase summary [' .. status(aux.account_data.purchase_summary) .. ']')
     end
 end
