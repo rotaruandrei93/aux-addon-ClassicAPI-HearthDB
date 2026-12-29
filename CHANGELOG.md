@@ -2,6 +2,12 @@
 
 All notable changes to this fork are documented here.
 
+## [1.7.0] - 2026-12-29
+
+### Added
+- Vendor deals: a box for how much cheaper than the vendor price an auction must be, as profit per auction (`5s`, `1g 20s`) or as a percentage (`20%`). The default is 1 silver.
+- `vendor-percent/<number>` search filter: buyouts of at most that percentage of the vendor price.
+
 ## [1.6.0] - 2026-12-29
 
 ### Added

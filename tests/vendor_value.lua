@@ -36,4 +36,9 @@ assert(not deal('vendor-profit', {item_id=1, aux_quantity=5, buyout_price=0, bid
 assert(not deal('vendor-profit', {item_id=8, aux_quantity=5, buyout_price=1, bid_price=1})) -- unknown price
 assert(not deal('vendor-profit', {item_id=5, aux_quantity=3, buyout_price=600, bid_price=599})) -- 3 charges are worth 600
 assert(deal('bid-vendor-profit', {item_id=5, aux_quantity=3, buyout_price=600, bid_price=599}))
+assert(deal('vendor-profit', {item_id=1, aux_quantity=1, buyout_price=99, bid_price=1}))
+local under80 = filters['vendor-percent'].validator(80)
+assert(under80{item_id=1, aux_quantity=5, buyout_price=400} and not under80{item_id=1, aux_quantity=5, buyout_price=401})
+assert(not under80{item_id=1, aux_quantity=5, buyout_price=0} and not under80{item_id=8, aux_quantity=1, buyout_price=1})
+assert(not under80{item_id=9, aux_quantity=1, buyout_price=1}) -- worthless to vendors
 print('PASS vendor price sources, charges and the vendor profit filters')

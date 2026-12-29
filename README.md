@@ -58,7 +58,7 @@ Same features, same layout. Type `/aux theme` to switch, then `/reload`.
 
 Type `trade goods/percent/80` and you only see trade goods at **80% of their usual price or less**. Click the **% Hist. Value** column to put the biggest bargains on top. Prefer clicking to typing? The **Filter Builder** writes the search for you.
 
-- **Vendor deals:** tick the box and aux looks for auctions selling **for less than a vendor pays**, each time you open the auction house. Buy, vendor, profit.
+- **Vendor deals:** tick the box and aux looks for auctions selling **for less than a vendor pays**, each time you open the auction house. You choose the least it has to earn you, like `5s` or `20%`. Buy, vendor, profit.
 - **Real Time** mode keeps watching for new auctions while you wait.
 - **Save** your best searches and run them again with one click.
 - **Star items** you care about with Shift + Right-Click.

@@ -181,6 +181,17 @@ M.filters = {
         end
     },
 
+    ['vendor-percent'] = {
+        input_type = 'number',
+        validator = function(pct)
+            return function(auction_record)
+                local vendor_price = info.vendor_value(auction_record.item_id)
+                return auction_record.buyout_price > 0 and vendor_price and vendor_price > 0
+                        and auction_record.buyout_price <= vendor_price * auction_record.aux_quantity * pct / 100
+            end
+        end
+    },
+
     ['bid-vendor-profit'] = {
         input_type = 'money',
         validator = function(amount)

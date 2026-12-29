@@ -93,6 +93,7 @@ function handle.LOAD()
         purchase_summary = true,
         bag_click = 'auto',
         vendor_search = false,
+        vendor_search_min = '1s',
     })
     -- undercut_percent is for the buyout price; it was used for both prices up to 1.4.1
     if account_data.undercut_start_percent == nil then

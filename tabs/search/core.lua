@@ -3,6 +3,7 @@ module 'aux.tabs.search'
 local aux = require 'aux'
 local info = require 'aux.util.info'
 local scan = require 'aux.core.scan'
+local money = require 'aux.util.money'
 
 local tab = aux.tab 'Search'
 
@@ -29,6 +30,7 @@ end
 function tab.OPEN()
     frame:Show()
     vendor_search_checkbox:SetChecked(aux.account_data.vendor_search)
+    vendor_search_input:SetText(aux.account_data.vendor_search_min)
     grouped_buying_button:SetText(aux.account_data.grouped_buying and 'Grouped: On' or 'Grouped: Off')
     update_search_listings()
     update_filter_display()
@@ -49,11 +51,38 @@ function tab.USE_ITEM(item_info)
 	execute(nil, false)
 end
 
--- Auctions with a buyout below what a vendor pays for the item
-VENDOR_FILTER = 'vendor-profit/1c'
+-- The filter for auctions with a buyout below what a vendor pays, by at least min: an amount of money per
+-- auction ('5s') or a percentage ('20%'). Also returns min tidied up. Returns nil if min is neither.
+function M.vendor_filter(min)
+	min = strlower(gsub(min or '', '%s', ''))
+	local percent = tonumber(aux.select(3, strfind(min, '^(%d+)%%$')))
+	if percent then
+		if percent < 1 or percent > 99 then return end
+		return 'vendor-percent/' .. 100 - percent, percent .. '%'
+	end
+	local amount = money.from_string(min)
+	if not amount or amount < 1 then return end
+	min = money.to_string(floor(amount), nil, true, nil, true)
+	return 'vendor-profit/' .. min, min
+end
+
+function is_vendor_search(search)
+	return search.filter_string == vendor_filter(aux.account_data.vendor_search_min)
+end
+
+function set_vendor_search_min(text)
+	local filter, min = vendor_filter(text)
+	if not filter then return end
+	if min ~= aux.account_data.vendor_search_min then
+		aux.account_data.vendor_search_min = min
+		if aux.account_data.vendor_search and frame:IsVisible() then start_vendor_search() end
+	end
+	return true
+end
 
 function M.start_vendor_search()
-	set_filter(VENDOR_FILTER)
+	local filter = vendor_filter(aux.account_data.vendor_search_min)
+	set_filter(filter)
 	first_page_input:SetText('')
 	last_page_input:SetText('')
 	-- without Auto Buy / Auto Bid: this search starts by itself, so it must never spend gold
@@ -64,7 +93,7 @@ function set_vendor_search(enabled)
 	aux.account_data.vendor_search = enabled
 	if enabled then
 		start_vendor_search()
-	elseif current_search().active and current_search().filter_string == VENDOR_FILTER then
+	elseif current_search().active and is_vendor_search(current_search()) then
 		scan.abort(search_scan_id)
 	end
 end
