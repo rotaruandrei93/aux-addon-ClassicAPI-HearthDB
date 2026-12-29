@@ -25,7 +25,7 @@ It reads every page for you, remembers what things are worth, and shows you whic
 - 💰 **Spot bargains by colour.** Every auction shows its price as a percentage of its usual value. Blue and green are cheap.
 - 📦 **Sell a whole bag in a few clicks.** Pick a stack size and a count. aux builds the stacks and posts them.
 - 🎒 **Right-click your bags.** Search for an item or put it up for sale straight from your bags.
-- ✂️ **Undercut with one click.** Click a competitor's auction and aux sets your price just below it.
+- ✂️ **Undercut with one click.** Click a competitor's auction and aux sets your price just below it, by 1 copper or by any percentage you like.
 - 🧠 **Prices that remember.** aux builds its own price history as you scan, and shows it in your tooltips.
 - 🎨 **Three looks.** Classic Blizzard, clean Modern, or pfUI. Switch any time.
 
@@ -176,6 +176,7 @@ The built-in **Filter Builder** can be used as a visual tutorial for more advanc
 | `/aux purchase sidebar` | Dock Purchase Summary beside the window |
 | `/aux scale <factor>` | Change UI scale |
 | `/aux undercut` | Toggle automatic undercutting |
+| `/aux undercut 5` | Undercut by 5% (0 to 50; 0 = by 1 copper per stack, the default) |
 | `/aux ignore owner` | Toggle waiting for auction owner names |
 | `/aux post bid` | Toggle bid-price listing in Post |
 | `/aux post duration 6` | Set 6-hour default duration |

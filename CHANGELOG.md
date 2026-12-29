@@ -2,6 +2,14 @@
 
 All notable changes to this fork are documented here.
 
+## [1.4.0] - 2026-12-29
+
+### Added
+- `/aux undercut <percent>` (0 to 50, decimals allowed), also in the options menu, sets how far below the selected auction your price goes. The default, 0, undercuts by 1 copper per stack as before.
+
+### Fixes
+- Undercutting a 1 copper auction no longer produces a price of 0.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

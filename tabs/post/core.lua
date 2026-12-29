@@ -117,6 +117,7 @@ function update_auction_listing(listing, records, reference)
 		local historical_value = history.value(selected_item.key)
 		local stack_size = stack_size_slider:GetValue()
 		for _, record in records[selected_item.key] or T.empty do
+			-- red: at or below your price, whatever the undercut percentage
 			local price_color = undercut(record, stack_size_slider:GetValue(), listing == 'bid') < reference and aux.color.red
 			local price = record.unit_price * (listing == 'bid' and record.stack_size / stack_size_slider:GetValue() or 1)
 			tinsert(rows, T.map(
@@ -186,11 +187,11 @@ function price_update()
     if selected_item then
         local historical_value = history.value(selected_item.key)
         if get_bid_selection() or get_buyout_selection() then
-	        set_unit_start_price(undercut(get_bid_selection() or get_buyout_selection(), stack_size_slider:GetValue(), get_bid_selection()))
+	        set_unit_start_price(undercut(get_bid_selection() or get_buyout_selection(), stack_size_slider:GetValue(), get_bid_selection(), aux.account_data.undercut_percent))
 	        unit_start_price_input:SetText(money.to_string(get_unit_start_price(), true, nil, nil, true))
         end
         if get_buyout_selection() then
-	        set_unit_buyout_price(undercut(get_buyout_selection(), stack_size_slider:GetValue()))
+	        set_unit_buyout_price(undercut(get_buyout_selection(), stack_size_slider:GetValue(), nil, aux.account_data.undercut_percent))
 	        unit_buyout_price_input:SetText(money.to_string(get_unit_buyout_price(), true, nil, nil, true))
         end
         start_price_percentage:SetText(historical_value and gui.percentage_historical(aux.round(get_unit_start_price() / historical_value * 100)) or '---')
@@ -409,14 +410,20 @@ function update_item_configuration()
     update_sale_comparison()
 end
 
-function undercut(record, stack_size, stack)
+-- By 1 copper per stack, or by percent of the price when that is more
+function undercut(record, stack_size, stack, percent)
     local price = ceil(record.unit_price * (stack and record.stack_size or stack_size))
     if not record.own then
         if aux.account_data.undercut then
-            price = price - 1
+            price = max(1, min(price - 1, floor(price * (100 - (percent or 0)) / 100)))
         end
     end
     return price / stack_size
+end
+
+-- Apply a changed undercut setting to the item being posted
+function M.update_prices()
+    refresh = true
 end
 
 function quantity_update(maximize_count)

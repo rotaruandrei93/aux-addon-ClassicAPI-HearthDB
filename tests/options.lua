@@ -16,13 +16,15 @@ function CreateFrame(kind,name)
     return w
 end
 module 'aux'
-M.account_data={post_duration=1440,scale=1,theme='blizzard',bag_click='auto'}
+M.account_data={post_duration=1440,scale=1,theme='blizzard',undercut=false,undercut_percent=0,bag_click='auto'}
 M.character_data={tooltip={value=true}}
 M.market_label='Test'
 M.faction_data={}
 M.handle={}
 module 'aux.core.maintenance'
 M.command=function(action,arg) table.insert(commands,action) end
+module 'aux.tabs.post'
+M.update_prices=function() table.insert(commands,'update prices') end
 setfenv(1,getfenv(0))
 SlashCmdList={AUX=function(s) table.insert(commands,s) end}
 dofile('core/options.lua')
@@ -55,6 +57,11 @@ for _,b in ipairs(widgets) do
 end
 main.okay()
 assert(table.remove(commands)=='bag click search')
+local undercut=widgets.AuxOptionsUndercut
+undercut:SetText('7.5')
+main.okay()
+local account=require('aux').account_data
+assert(table.remove(commands)=='update prices' and account.undercut_percent==7.5 and not account.undercut)
 db.OnShow()
 for _,b in ipairs(widgets) do
     if b.text=='Delete history...' then b.OnClick() end

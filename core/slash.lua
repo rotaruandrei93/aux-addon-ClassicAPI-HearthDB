@@ -11,6 +11,12 @@ function status(enabled)
 	return (enabled and aux.color.green'on' or aux.color.red'off')
 end
 
+function undercut_status()
+    if not aux.account_data.undercut then return status(false) end
+    local percent = aux.account_data.undercut_percent
+    return status(true) .. ', by ' .. aux.color.blue(percent > 0 and percent .. '%' or '1 copper')
+end
+
 function warn_reload()
     aux.print(aux.color.orange('A relog or reload is required for this change to take effect.'))
 end
@@ -27,8 +33,19 @@ function SlashCmdList.AUX(command)
 	    aux.frame:SetScale(scale)
 	    aux.account_data.scale = scale
     elseif arguments[1] == 'undercut' then
-        aux.account_data.undercut = not aux.account_data.undercut
-	    aux.print('undercutting ' .. status(aux.account_data.undercut))
+        if arguments[2] then
+            local percent = tonumber((gsub(arguments[2], '%%$', '')))
+            if not percent or not (percent >= 0 and percent <= 50) then
+                aux.print('The undercut must be between 0 and 50 percent. 0 undercuts by 1 copper.')
+                return
+            end
+            aux.account_data.undercut_percent = percent
+            aux.account_data.undercut = true
+        else
+            aux.account_data.undercut = not aux.account_data.undercut
+        end
+        post.update_prices()
+	    aux.print('undercutting ' .. undercut_status())
     elseif arguments[1] == 'ignore' and arguments[2] == 'owner' then
 	    aux.account_data.ignore_owner = not aux.account_data.ignore_owner
         aux.print('ignore owner ' .. status(aux.account_data.ignore_owner))
@@ -106,7 +123,7 @@ function SlashCmdList.AUX(command)
         aux.print('- db stats | preview [days] | apply | cancel | purge | auto [days/off]')
 		aux.print('- scale [' .. aux.color.blue(aux.account_data.scale) .. ']')
 		aux.print('- ignore owner [' .. status(aux.account_data.ignore_owner) .. ']')
-		aux.print('- undercut [' .. status(aux.account_data.undercut) .. ']')
+		aux.print('- undercut | undercut <percent> [' .. undercut_status() .. ']')
 		aux.print('- post bid [' .. status(aux.account_data.post_bid) .. ']')
         aux.print('- post duration [' .. aux.color.blue(aux.account_data.post_duration / 60 * 3 .. 'h') .. ']')
 		aux.print('- post stack [' .. status(aux.account_data.post_stack) .. ']')

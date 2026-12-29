@@ -25,6 +25,22 @@ post.set_bid_selection({})
 post.set_buyout_selection({})
 assert(post.get_bid_selection() == nil and post.get_buyout_selection() == nil)
 
+-- undercutting: unit prices for a stack of 5, from an auction at 1g per unit
+ceil, floor, min, max = math.ceil, math.floor, math.min, math.max
+local account = require('aux').account_data
+local other, own = {unit_price=10000, stack_size=10}, {unit_price=10000, stack_size=10, own=true}
+local function near(a, b) return math.abs(a - b) < 1e-6 end
+account.undercut = true
+assert(near(post.undercut(other, 5), 49999 / 5) and near(post.undercut(other, 5, nil, 0), 49999 / 5))
+assert(near(post.undercut(other, 5, nil, 5), 9500) and near(post.undercut(other, 5, nil, 2.5), 9750))
+assert(near(post.undercut(other, 5, true, 10), 18000)) -- bid: compares whole stacks
+assert(near(post.undercut({unit_price=3, stack_size=1}, 1, nil, 5), 2)) -- never less than 1 copper off
+assert(near(post.undercut({unit_price=1, stack_size=1}, 1, nil, 50), 1)) -- never free
+assert(near(post.undercut(own, 5, nil, 5), 10000))
+account.undercut = false
+assert(near(post.undercut(other, 5, nil, 5), 10000))
+print('PASS undercut by copper or percent, own auctions and disabled undercut')
+
 function CreateFrame() AuxTooltip = {SetScript=function() end} end
 gsub = string.gsub
 ITEM_SPELL_CHARGES_P1 = '%d Charges'
