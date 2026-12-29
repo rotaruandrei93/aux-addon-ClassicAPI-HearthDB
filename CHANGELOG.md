@@ -2,6 +2,11 @@
 
 All notable changes to this fork are documented here.
 
+## [1.4.1] - 2026-12-29
+
+### Added
+- Post tab: an **Undercut** box next to the prices sets the undercut percentage. The price follows as you type.
+
 ## [1.4.0] - 2026-12-29
 
 ### Added

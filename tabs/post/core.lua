@@ -426,6 +426,22 @@ function M.update_prices()
     refresh = true
 end
 
+-- Sets the undercut percentage and turns undercutting on. Returns nil if it isn't a number from 0 to 50.
+function M.set_undercut(text)
+    local percent = tonumber((gsub(text or '', '%%$', '')))
+    if not percent or not (percent >= 0 and percent <= 50) then return end
+    if percent ~= aux.account_data.undercut_percent or not aux.account_data.undercut then
+        aux.account_data.undercut_percent = percent
+        aux.account_data.undercut = true
+        update_prices()
+    end
+    return true
+end
+
+function undercut_text()
+    return aux.account_data.undercut and tostring(aux.account_data.undercut_percent) or 'off'
+end
+
 function quantity_update(maximize_count)
     if selected_item then
         local max_stack_count = selected_item.max_charges and selected_item.availability[stack_size_slider:GetValue()] or floor(selected_item.availability[0] / stack_size_slider:GetValue())
@@ -642,6 +658,7 @@ end
 function on_update()
     if refresh then
         refresh = false
+        if not undercut_input.focused then undercut_input:SetText(undercut_text()) end
         price_update()
         update_item_configuration()
         update_inventory_listing()

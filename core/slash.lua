@@ -34,17 +34,14 @@ function SlashCmdList.AUX(command)
 	    aux.account_data.scale = scale
     elseif arguments[1] == 'undercut' then
         if arguments[2] then
-            local percent = tonumber((gsub(arguments[2], '%%$', '')))
-            if not percent or not (percent >= 0 and percent <= 50) then
+            if not post.set_undercut(arguments[2]) then
                 aux.print('The undercut must be between 0 and 50 percent. 0 undercuts by 1 copper.')
                 return
             end
-            aux.account_data.undercut_percent = percent
-            aux.account_data.undercut = true
         else
             aux.account_data.undercut = not aux.account_data.undercut
+            post.update_prices()
         end
-        post.update_prices()
 	    aux.print('undercutting ' .. undercut_status())
     elseif arguments[1] == 'ignore' and arguments[2] == 'owner' then
 	    aux.account_data.ignore_owner = not aux.account_data.ignore_owner

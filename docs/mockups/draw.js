@@ -135,6 +135,7 @@ const post = theme => {
     box('check', px + 440, 14, 16, 16) + label(px + 461, 14, 'Hide this item') +
     label(px + 291, 51, 'Unit Starting Price') + input(px + 293, 68, 180, 22, money(mine * .95), 'text-align:right') + label(px + 484, 71, pct(82)) +
     label(px + 291, 93, 'Unit Buyout Price') + input(px + 293, 110, 180, 22, money(mine), 'text-align:right') + label(px + 484, 113, pct(86)) +
+    label(px + 484, 133, 'Undercut') + input(px + 483, 151, 48, 20, '0%', 'text-align:center') +
     label(px + 293, 146, 'Unit Vendor Price: ' + short(500)) +
     label(px + 8, 181, `Per stack: AH ${short(mine * 5)} | Vendor ${short(2500)} | Difference ${short(mine * 5 - 2500)} before fees`, 'font-size:12.5px') +
     box('panel', px, 203, pw, 209) + box('table', px + 2, 205, pw - 22, 204, list) + box('scroll', px + pw - 16, 209, 12, 196, '<u></u><s></s><u class="dn"></u>'))

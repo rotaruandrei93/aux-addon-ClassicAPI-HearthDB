@@ -39,6 +39,15 @@ assert(near(post.undercut({unit_price=1, stack_size=1}, 1, nil, 50), 1)) -- neve
 assert(near(post.undercut(own, 5, nil, 5), 10000))
 account.undercut = false
 assert(near(post.undercut(other, 5, nil, 5), 10000))
+gsub = string.gsub
+account.undercut, account.undercut_percent = false, 5
+assert(post.undercut_text() == 'off')
+for _, bad in {'', 'off', '51', '-1', 'x'} do assert(not post.set_undercut(bad)) end
+assert(not post.set_undercut(nil) and not account.undercut and account.undercut_percent == 5)
+post.refresh = false
+assert(post.set_undercut('2.5%') and account.undercut and post.undercut_text() == '2.5' and post.refresh)
+post.refresh = false
+assert(post.set_undercut('2.5') and not post.refresh) -- unchanged
 print('PASS undercut by copper or percent, own auctions and disabled undercut')
 
 function CreateFrame() AuxTooltip = {SetScript=function() end} end

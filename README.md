@@ -176,7 +176,7 @@ The built-in **Filter Builder** can be used as a visual tutorial for more advanc
 | `/aux purchase sidebar` | Dock Purchase Summary beside the window |
 | `/aux scale <factor>` | Change UI scale |
 | `/aux undercut` | Toggle automatic undercutting |
-| `/aux undercut 5` | Undercut by 5% (0 to 50; 0 = by 1 copper per stack, the default) |
+| `/aux undercut 5` | Undercut by 5% (0 to 50; 0 = by 1 copper per stack, the default). Also in the **Undercut** box on the Post tab |
 | `/aux ignore owner` | Toggle waiting for auction owner names |
 | `/aux post bid` | Toggle bid-price listing in Post |
 | `/aux post duration 6` | Set 6-hour default duration |
