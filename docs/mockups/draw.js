@@ -110,7 +110,7 @@ const chrome = (theme, tab, status, footer, inner) => {
 }
 const searchTop = (sub, query) => btn(5, 8, 30, 25, '◀') + btn(39, 8, 30, 25, '▶', { off: 1 }) + btn(73, 8, 60, 25, 'Range:', { small: 1 }) +
   input(141, 8, 40, 25, '1', 'text-align:center') + label(183, 12, '-') + input(192, 8, 40, 25, '', '') + input(240, 8, 435, 25, query) + btn(683, 8, 80, 25, 'Search') +
-  box('line', 2, 40, 764, 2) + ['Search Results', 'Saved Searches', 'Filter Builder'].map((t, i) => btn(14 + 175 * i, 49, 170, 22, t, { on: i === sub })).join('') + box('check', 542, 52, 16, 16) + label(563, 51, 'Vendor deals, min:') + input(688, 49, 72, 22, '5' + S, 'text-align:center')
+  box('line', 2, 40, 764, 2) + ['Search Results', 'Saved Searches', 'Filter Builder'].map((t, i) => btn(14 + 175 * i, 49, 170, 22, t, { on: i === sub })).join('') + box('check', 542, 52, 16, 16) + label(563, 51, 'Vendor deals, min:') + input(665, 49, 72, 22, '5' + S, 'text-align:center')
 const QUERY = '<span style="color:#ff9218">Trade Goods</span>/<span style="color:#ff9218">percent</span>/80'
 
 const search = (theme, o = {}) => {

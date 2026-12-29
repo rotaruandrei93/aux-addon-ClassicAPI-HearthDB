@@ -2,6 +2,11 @@
 
 All notable changes to this fork are documented here.
 
+## [1.7.1] - 2026-12-29
+
+### Changed
+- Search tab: the minimum box of Vendor deals sits right next to its label.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added

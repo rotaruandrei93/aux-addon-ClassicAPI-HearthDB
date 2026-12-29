@@ -237,7 +237,7 @@ function aux.handle.INIT_UI()
         vendor_search_checkbox = checkbox
 
         local editbox = gui.editbox(frame)
-        editbox:SetPoint('RIGHT', aux.frame.content, 'TOPRIGHT', -4, 19)
+        editbox:SetPoint('LEFT', label, 'RIGHT', gui.blizzard_skin() and 11 or 6, -1)
         editbox:SetWidth(72)
         editbox:SetHeight(22)
         editbox:SetAlignment('CENTER')
