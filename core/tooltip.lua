@@ -287,22 +287,6 @@ function aux.handle.LOAD()
     end)
 end
 
-local function vendor_sell_price(item_id)
-    local api = C_Item
-    -- Aux prices charged items per charge; retain its existing path for those.
-    -- ClassicAPI returns a per-item value and can request data on a cache miss.
-    if item_id and not info.max_item_charges(item_id) and api
-        and type(api.IsItemDataCachedByID) == 'function'
-        and type(api.GetItemSellPriceByID) == 'function' then
-        local ok, cached = pcall(api.IsItemDataCachedByID, item_id)
-        if ok and cached then
-            local good, price = pcall(api.GetItemSellPriceByID, item_id)
-            if good and type(price) == 'number' and price >= 0 then return price end
-        end
-    end
-    return info.merchant_info(item_id)
-end
-
 function M.extend_tooltip(tooltip, link, quantity)
     hide_money_rows(tooltip)
 
@@ -336,15 +320,7 @@ function M.extend_tooltip(tooltip, link, quantity)
         end
     end
     if settings.merchant_sell then
-        local price = vendor_sell_price(item_id)
-        local vendor_prices = ShaguTweaks and ShaguTweaks.SellValueDB
-		if price == nil and type(vendor_prices) == 'table' and type(vendor_prices[item_id]) == 'number' then
-			local charges = 1
-			if info.max_item_charges(item_id) ~= nil then 
-				charges=info.max_item_charges(item_id) 
-			end
-			price = vendor_prices[item_id] / charges
-		end
+        local price = info.vendor_value(item_id)
         if price ~= 0 then
             if price then
                 add_money_line(tooltip, 'Vendor:', price * quantity, aux.color.tooltip.merchant)

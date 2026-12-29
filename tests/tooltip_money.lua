@@ -8,7 +8,7 @@ module 'aux.util.info'
 M.max_item_charges = function() return nil end
 M.parse_link = function() return 1,0 end
 M.item = function() return nil end
-M.merchant_info = function() return 125 end
+M.vendor_value = function() return 125 end
 module 'T'
 M.temp = setmetatable({}, {__sub=function(_, v) return v end})
 module 'aux.core.history'

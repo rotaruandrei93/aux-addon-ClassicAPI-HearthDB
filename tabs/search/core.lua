@@ -2,6 +2,7 @@ module 'aux.tabs.search'
 
 local aux = require 'aux'
 local info = require 'aux.util.info'
+local scan = require 'aux.core.scan'
 
 local tab = aux.tab 'Search'
 
@@ -27,6 +28,7 @@ end
 
 function tab.OPEN()
     frame:Show()
+    vendor_search_checkbox:SetChecked(aux.account_data.vendor_search)
     grouped_buying_button:SetText(aux.account_data.grouped_buying and 'Grouped: On' or 'Grouped: Off')
     update_search_listings()
     update_filter_display()
@@ -45,6 +47,26 @@ end
 function tab.USE_ITEM(item_info)
 	set_filter(strlower(info.item(item_info.item_id).name) .. '/exact')
 	execute(nil, false)
+end
+
+-- Auctions with a buyout below what a vendor pays for the item
+VENDOR_FILTER = 'vendor-profit/1c'
+
+function M.start_vendor_search()
+	set_filter(VENDOR_FILTER)
+	first_page_input:SetText('')
+	last_page_input:SetText('')
+	-- without Auto Buy / Auto Bid: this search starts by itself, so it must never spend gold
+	execute(nil, false, true)
+end
+
+function set_vendor_search(enabled)
+	aux.account_data.vendor_search = enabled
+	if enabled then
+		start_vendor_search()
+	elseif current_search().active and current_search().filter_string == VENDOR_FILTER then
+		scan.abort(search_scan_id)
+	end
 end
 
 function set_subtab(tab)

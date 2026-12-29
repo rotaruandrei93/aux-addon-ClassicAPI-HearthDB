@@ -2,6 +2,15 @@
 
 All notable changes to this fork are documented here.
 
+## [1.6.0] - 2026-12-29
+
+### Added
+- Search tab: a **Vendor deals** checkbox. While it is on, aux searches the whole auction house for buyouts below what a vendor pays, right away and each time you open the auction house. It only lists them and never buys by itself, not even with Auto Buy filters.
+- Vendor prices also come from pfUI's price list, for items aux has not seen at a vendor. Used by the vendor filters and the vendor price in tooltips.
+
+### Fixes
+- `vendor-profit` and `bid-vendor-profit` counted the full vendor price for every charge of items with charges, which could show auctions as profitable that were not.
+
 ## [1.5.0] - 2026-12-29
 
 ### Added

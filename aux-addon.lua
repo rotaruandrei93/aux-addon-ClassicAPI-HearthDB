@@ -92,6 +92,7 @@ function handle.LOAD()
         theme = 'blizzard',
         purchase_summary = true,
         bag_click = 'auto',
+        vendor_search = false,
     })
     -- undercut_percent is for the buyout price; it was used for both prices up to 1.4.1
     if account_data.undercut_start_percent == nil then
@@ -236,6 +237,7 @@ function AUCTION_HOUSE_SHOW()
 	AuctionFrame:Hide()
 	frame:Show()
 	set_tab(1)
+	if account_data.vendor_search then require('aux.tabs.search').start_vendor_search() end
 end
 
 do

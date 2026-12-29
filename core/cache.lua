@@ -99,6 +99,32 @@ function M.merchant_info(item_id)
 	return aux.account_data.merchant_sell[item_id], buy_info and buy_info.unit_price, buy_info and buy_info.limited
 end
 
+-- What a vendor pays for one item (one charge for items with charges), nil if unknown.
+-- Sources: ClassicAPI, what aux has seen itself, then the price lists of ShaguTweaks and pfUI.
+function M.vendor_value(item_id)
+	if not item_id then return end
+	local max_charges, api = max_item_charges(item_id), C_Item
+	-- ClassicAPI returns a per-item value and can request data on a cache miss.
+	if not max_charges and api and type(api.IsItemDataCachedByID) == 'function' and type(api.GetItemSellPriceByID) == 'function' then
+		local ok, cached = pcall(api.IsItemDataCachedByID, item_id)
+		if ok and cached then
+			local good, price = pcall(api.GetItemSellPriceByID, item_id)
+			if good and type(price) == 'number' and price >= 0 then return price end
+		end
+	end
+	local price = merchant_info(item_id)
+	if price then return price end
+	local prices = ShaguTweaks and ShaguTweaks.SellValueDB
+	price = type(prices) == 'table' and prices[item_id]
+	if type(price) ~= 'number' then
+		-- pfUI: 'sell,buy'. The Turtle WoW list only exists in pfUI's own environment, which falls back to the global one.
+		prices = pfUI and type(pfUI.env) == 'table' and pfUI.env.pfSellData or pfSellData
+		local entry = type(prices) == 'table' and prices[item_id]
+		price = type(entry) == 'string' and tonumber(aux.select(3, strfind(entry, '^(%d+),')))
+	end
+	return price and price / (max_charges or 1) or nil
+end
+
 function M.item_info(item_id)
 	local data_string = aux.account_data.items[item_id]
 	if data_string then

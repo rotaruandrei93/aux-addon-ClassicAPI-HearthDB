@@ -58,6 +58,7 @@ Same features, same layout. Type `/aux theme` to switch, then `/reload`.
 
 Type `trade goods/percent/80` and you only see trade goods at **80% of their usual price or less**. Click the **% Hist. Value** column to put the biggest bargains on top. Prefer clicking to typing? The **Filter Builder** writes the search for you.
 
+- **Vendor deals:** tick the box and aux looks for auctions selling **for less than a vendor pays**, each time you open the auction house. Buy, vendor, profit.
 - **Real Time** mode keeps watching for new auctions while you wait.
 - **Save** your best searches and run them again with one click.
 - **Star items** you care about with Shift + Right-Click.
@@ -116,7 +117,7 @@ All optional. aux uses them if you have them:
 | **[ClassicAPI](https://github.com/brues-code/ClassicAPI)** | An options menu under Escape, and faster bag and item lookups |
 | **DucielPerf 1.0.1+** | A faster item index |
 | **[AuctionQueryThrottle](https://github.com/brues-code/AuctionQueryThrottle)** | Faster paging on servers that allow it |
-| **pfUI** | The pfUI theme follows your own setup |
+| **pfUI** | The pfUI theme follows your own setup, and its price list tells aux what vendors pay |
 | **ShaguTweaks** | Vendor prices for items you haven't sold yet |
 
 ---

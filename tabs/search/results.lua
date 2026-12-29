@@ -301,6 +301,9 @@ function start_search(queries, continuation)
 			search.status_bar:update_status(1, 1)
 			search.status_bar:set_text('Scan complete')
 
+			if search.filter_string == VENDOR_FILTER then
+				aux.print(getn(search.records) .. ' auction(s) found below vendor price.')
+			end
 			if current_search() == search and frame.results:IsVisible() and getn(search.records) == 0 then
 				set_subtab(SAVED)
 			end
