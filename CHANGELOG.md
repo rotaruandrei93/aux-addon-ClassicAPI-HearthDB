@@ -2,6 +2,11 @@
 
 All notable changes to this fork are documented here.
 
+## [1.7.2] - 2026-12-29
+
+### Fixes
+- Post tab: the Undercut boxes are hidden while no item is selected, like the price boxes.
+
 ## [1.7.1] - 2026-12-29
 
 ### Changed
