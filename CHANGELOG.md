@@ -2,6 +2,16 @@
 
 All notable changes to this fork are documented here.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- Right-click an item in your bags to search for it or put it up for posting from any aux tab; aux switches to the right tab. **Alt + Right-Click** does the other of the two.
+- `/aux bag click auto | search | post`, also in the options menu, sets what a plain right-click does. The default, `auto`, searches on the Search and Bids tabs and posts on the Post and Auctions tabs.
+- Items that cannot be auctioned say so instead of doing nothing.
+
+### Changed
+- Alt + Right-Click no longer uses the item while the aux window is open. Shift + Right-Click still does.
+
 ## [1.2.0] - 2026-12-29
 
 Merges the features of aux-addon-ClassicAPI 1.0.2 - 1.0.7 into this version. HearthDB storage, the pfui theme and the Auctions / Bids loading fixes are kept.

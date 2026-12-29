@@ -16,7 +16,7 @@ function CreateFrame(kind,name)
     return w
 end
 module 'aux'
-M.account_data={post_duration=1440,scale=1,theme='blizzard'}
+M.account_data={post_duration=1440,scale=1,theme='blizzard',bag_click='auto'}
 M.character_data={tooltip={value=true}}
 M.market_label='Test'
 M.faction_data={}
@@ -50,6 +50,11 @@ main.okay()
 assert(commands[1]=='tooltip value' and commands[2]=='scale 1.1')
 main.okay()
 assert(table.getn(commands)==2)
+for _,b in ipairs(widgets) do
+    if b.text=='Right-click bag item: by open tab' then b.OnClick() end
+end
+main.okay()
+assert(table.remove(commands)=='bag click search')
 db.OnShow()
 for _,b in ipairs(widgets) do
     if b.text=='Delete history...' then b.OnClick() end

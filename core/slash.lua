@@ -42,6 +42,9 @@ function SlashCmdList.AUX(command)
     elseif arguments[1] == 'post' and arguments[2] == 'duration' and  T.map('6', post.DURATION_2, '24', post.DURATION_8, '72', post.DURATION_24)[arguments[3]] then
         aux.account_data.post_duration = T.map('6', post.DURATION_2, '24', post.DURATION_8, '72', post.DURATION_24)[arguments[3]]
         aux.print('post duration ' .. aux.color.blue(aux.account_data.post_duration / 60 * 3 .. 'h'))
+    elseif arguments[1] == 'bag' and arguments[2] == 'click' and (arguments[3] == 'auto' or arguments[3] == 'search' or arguments[3] == 'post') then
+        aux.account_data.bag_click = arguments[3]
+        aux.print('bag click ' .. aux.color.blue(aux.account_data.bag_click))
     elseif arguments[1] == 'crafting' and arguments[2] == 'cost' then
 		aux.account_data.crafting_cost = not aux.account_data.crafting_cost
 		aux.print('crafting cost ' .. status(aux.account_data.crafting_cost))
@@ -107,6 +110,7 @@ function SlashCmdList.AUX(command)
 		aux.print('- post bid [' .. status(aux.account_data.post_bid) .. ']')
         aux.print('- post duration [' .. aux.color.blue(aux.account_data.post_duration / 60 * 3 .. 'h') .. ']')
 		aux.print('- post stack [' .. status(aux.account_data.post_stack) .. ']')
+        aux.print('- bag click auto | search | post [' .. aux.color.blue(aux.account_data.bag_click) .. ']')
         aux.print('- crafting cost [' .. status(aux.account_data.crafting_cost) .. ']')
 		aux.print('- tooltip value [' .. status(tooltip_settings.value) .. ']')
 		aux.print('- tooltip daily [' .. status(tooltip_settings.daily) .. ']')

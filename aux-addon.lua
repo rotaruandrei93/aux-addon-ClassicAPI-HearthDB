@@ -90,6 +90,7 @@ function handle.LOAD()
         sharing = true,
         theme = 'blizzard',
         purchase_summary = true,
+        bag_click = 'auto',
     })
     do
         local key = format('%s|%s', GetCVar'realmName', UnitName'player')
@@ -130,7 +131,7 @@ function handle.LOAD2()
     })
 end
 
-tab_info = {}
+M.tab_info = {}
 function M.tab(name)
 	local tab = T.map('name', name)
 	local tab_event = {

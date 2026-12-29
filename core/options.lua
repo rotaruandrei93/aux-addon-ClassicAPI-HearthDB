@@ -7,6 +7,9 @@ local history = require 'aux.core.history'
 local THEME_NAMES = {blizzard = 'Blizzard *', modern = 'Modern *', pfui = 'pfUI *'}
 local NEXT_THEME = {blizzard = 'modern', modern = 'pfui', pfui = 'blizzard'}
 
+local BAG_CLICK_NAMES = {auto = 'by open tab', search = 'search', post = 'post'}
+local NEXT_BAG_CLICK = {auto = 'search', search = 'post', post = 'auto'}
+
 local function label(parent, x, y, text, style)
     local fs = parent:CreateFontString(nil, 'ARTWORK', style or 'GameFontHighlightSmall')
     fs:SetPoint('TOPLEFT', parent, 'TOPLEFT', x, -y)
@@ -72,10 +75,11 @@ local function build_main(panel)
     label(panel, 16, 304, 'Scale (%)')
     local scale = field(panel, 'AuxOptionsScale', 83, 298, 46)
     scale:SetScript('OnTextChanged', changed)
-    local hours, theme, duration, style
+    local hours, theme, bag_click, duration, style, bag
     local function captions()
         duration:SetText('Post: ' .. hours .. 'h')
         style:SetText(THEME_NAMES[theme] or THEME_NAMES.blizzard)
+        bag:SetText('Right-click bag item: ' .. (BAG_CLICK_NAMES[bag_click] or BAG_CLICK_NAMES.auto))
     end
     duration = button(panel, 152, 298, 110, '', function()
         changed()
@@ -87,8 +91,13 @@ local function build_main(panel)
         theme = NEXT_THEME[theme] or 'blizzard'
         captions()
     end)
-    label(panel, 16, 338, '* Reload the UI for these changes to take full effect.')
-    label(panel, 16, 360, 'For cleanup and deletion, open Price History under Aux.')
+    bag = button(panel, 152, 326, 244, '', function()
+        changed()
+        bag_click = NEXT_BAG_CLICK[bag_click] or 'auto'
+        captions()
+    end)
+    label(panel, 16, 360, '* Reload the UI for these changes to take full effect.')
+    label(panel, 16, 378, 'For cleanup and deletion, open Price History under Aux.')
 
     local function refresh()
         for _, entry in ipairs(checks) do
@@ -96,7 +105,7 @@ local function build_main(panel)
             entry.widget:SetChecked(entry.initial)
         end
         scale:SetText(math.floor(a.scale * 100 + .5))
-        hours, theme = a.post_duration / 20, a.theme
+        hours, theme, bag_click = a.post_duration / 20, a.theme, a.bag_click
         captions()
         dirty = false
     end
@@ -120,6 +129,7 @@ local function build_main(panel)
         end
         if hours ~= a.post_duration / 20 then SlashCmdList.AUX('post duration ' .. hours) end
         if theme ~= a.theme then SlashCmdList.AUX('theme ' .. theme) end
+        if bag_click ~= a.bag_click then SlashCmdList.AUX('bag click ' .. bag_click) end
         refresh()
     end
     refresh()

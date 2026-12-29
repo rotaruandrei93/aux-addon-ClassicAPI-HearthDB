@@ -24,6 +24,7 @@ It reads every page for you, remembers what things are worth, and shows you whic
 - 🔍 **Search everything at once.** No more clicking *Next page*. aux scans all the pages and sorts them as one list.
 - 💰 **Spot bargains by colour.** Every auction shows its price as a percentage of its usual value. Blue and green are cheap.
 - 📦 **Sell a whole bag in a few clicks.** Pick a stack size and a count. aux builds the stacks and posts them.
+- 🎒 **Right-click your bags.** Search for an item or put it up for sale straight from your bags.
 - ✂️ **Undercut with one click.** Click a competitor's auction and aux sets your price just below it.
 - 🧠 **Prices that remember.** aux builds its own price history as you scan, and shows it in your tooltips.
 - 🎨 **Three looks.** Classic Blizzard, clean Modern, or pfUI. Switch any time.
@@ -130,6 +131,9 @@ Click a section to open it.
 - **Double-click** a grouped auction row to expand / collapse it
 - **Alt + Left-Click** selected row for Buyout / Cancel
 - **Alt + Right-Click** selected row for Bid / Cancel
+- **Right-Click** an item in your bags to search for it (Search and Bids tabs) or post it (Post and Auctions tabs)
+- **Alt + Right-Click** an item in your bags to do the other of the two
+- **Shift + Right-Click** an item in your bags to use it as normal
 - **Right-Click** a row to search for that item
 - **Shift + Right-Click** a search result to toggle its item favorite
 - **Ctrl + Click** a row to preview supported items
@@ -177,6 +181,8 @@ The built-in **Filter Builder** can be used as a visual tutorial for more advanc
 | `/aux post duration 6` | Set 6-hour default duration |
 | `/aux post duration 24` | Set 24-hour default duration |
 | `/aux post duration 72` | Set 72-hour default duration |
+| `/aux bag click auto` | Right-clicking a bag item depends on the open tab (default) |
+| `/aux bag click search` / `/aux bag click post` | Right-clicking a bag item always searches / always posts |
 | `/aux post stack` | Toggle saved stack size per item |
 | `/aux crafting cost` | Toggle crafting-cost information |
 | `/aux sharing` | Toggle LFT price sharing |
