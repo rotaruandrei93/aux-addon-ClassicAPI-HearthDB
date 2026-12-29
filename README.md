@@ -1,150 +1,164 @@
-# 🪙 aux — ClassicAPI
+<p align="center">
+  <a href="https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest"><img src="docs/images/header.jpg" alt="aux: buy low, sell high, skip the clicking. The auction house, rebuilt for World of Warcraft 1.12 and Turtle WoW" width="100%"></a>
+</p>
 
-A performance-focused fork of **aux** for **World of Warcraft 1.12.1 / Turtle WoW**.
+<p align="center">
+  <a href="https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest"><img src="https://img.shields.io/github/v/release/rotaruandrei93/aux-addon-ClassicAPI-HearthDB?label=Download&style=for-the-badge&color=d4a017" alt="Download the latest version"></a>
+  <img src="https://img.shields.io/badge/WoW-1.12.1%20%2F%20Turtle%20WoW-8b5a2b?style=for-the-badge" alt="For WoW 1.12.1 and Turtle WoW">
+  <img src="https://img.shields.io/badge/Themes-Blizzard%20%7C%20Modern%20%7C%20pfUI-2f6db5?style=for-the-badge" alt="Three themes: Blizzard, Modern and pfUI">
+</p>
 
-Focused on **stability, compatibility and lower runtime overhead** while keeping the original aux Auction House workflow intact.
+<h3 align="center">Somebody just listed Felcloth at 41% of its usual price.<br>Would you have noticed?</h3>
 
-> Despite the repository name, aux currently has **no hard ClassicAPI dependency**. `ShaguTweaks` remains optional and is only used as a vendor-value fallback when available.
+<p align="center">
+<b>aux</b> replaces the auction house window with one built for making gold.<br>
+It reads every page for you, remembers what things are worth, and shows you which auctions are bargains.
+</p>
 
-## 🔌 Requirements
+<p align="center"><img src="docs/images/scan.gif" alt="A search running: the progress bar fills while bargains arrive" width="95%"></p>
 
-- **World of Warcraft 1.12.1 / Turtle WoW**
-- Do not load another copy of aux at the same time
-- **ShaguTweaks** — optional
-- **HearthDB** — optional, stores price history in SQLite
-- **ClassicAPI** — optional, adds the options menu and faster bag and item lookups
-- **DucielPerf 1.0.1+** — optional, faster item index
+---
 
-## 📦 Installation
+## ⚡ In 10 seconds
 
-1. Download the latest `aux-addon-vX.Y.Z.zip` from the **[Releases page](https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest)**, not "Source code".
-2. Unpack it. You get a folder named **`aux-addon`**.
-3. Copy that folder to:
+- 🔍 **Search everything at once.** No more clicking *Next page*. aux scans all the pages and sorts them as one list.
+- 💰 **Spot bargains by colour.** Every auction shows its price as a percentage of its usual value. Blue and green are cheap.
+- 📦 **Sell a whole bag in a few clicks.** Pick a stack size and a count. aux builds the stacks and posts them.
+- ✂️ **Undercut with one click.** Click a competitor's auction and aux sets your price just below it.
+- 🧠 **Prices that remember.** aux builds its own price history as you scan, and shows it in your tooltips.
+- 🎨 **Three looks.** Classic Blizzard, clean Modern, or pfUI. Switch any time.
+
+<p align="center"><a href="https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest"><b>⬇️ Download aux</b></a></p>
+
+---
+
+## 🎨 One addon, three looks
+
+Same features, same layout. Type `/aux theme` to switch, then `/reload`.
+
+### Blizzard
+*The default. Red buttons, gold text: it looks like it came with the game.*
+
+<p align="center"><img src="docs/images/theme-blizzard.png" alt="aux with the Blizzard theme" width="90%"></p>
+
+### Modern
+*Flat, dark and quiet. Nothing on screen but the numbers.*
+
+<p align="center"><img src="docs/images/theme-modern.png" alt="aux with the Modern theme" width="90%"></p>
+
+### pfUI
+*Made for pfUI players. With pfUI installed, it uses your own colours, font and borders.*
+
+<p align="center"><img src="docs/images/theme-pfui.png" alt="aux with the pfUI theme" width="90%"></p>
+
+---
+
+## 🔍 Find the deals
+
+Type `trade goods/percent/80` and you only see trade goods at **80% of their usual price or less**. Click the **% Hist. Value** column to put the biggest bargains on top. Prefer clicking to typing? The **Filter Builder** writes the search for you.
+
+- **Real Time** mode keeps watching for new auctions while you wait.
+- **Save** your best searches and run them again with one click.
+- **Star items** you care about with Shift + Right-Click.
+- **Alt + Click** a selected auction to buy it out or bid. No pop-up in the way.
+
+Hunting for one item among hundreds of auctions? Turn on **Grouped** to get one line per item, then double-click to open it.
+
+<p align="center"><img src="docs/images/grouped.png" alt="Grouped search results, with Felcloth opened to show its auctions" width="90%"></p>
+
+---
+
+## 📦 Post like a pro
+
+Pick an item and you see **who you're up against**, at what price and in what stack size. Click one to undercut it, press **Post**, and aux splits your stacks and lists them all. It also remembers your settings for each item.
+
+It even shows **what the vendor would pay**, so you can tell when an auction isn't worth the bother.
+
+<p align="center"><img src="docs/images/post.png" alt="The Post tab: your bags on the left, prices and competing auctions on the right" width="90%"></p>
+
+---
+
+## 🧠 Know what it's worth, anywhere
+
+<table>
+  <tr>
+    <td width="45%" align="center"><img src="docs/images/tooltip.png" alt="Item tooltip with vendor, auction and today's prices"><br><sub><b>In your tooltips:</b> the usual auction value, today's lowest price, vendor and disenchant values. Pick the ones you want.</sub></td>
+    <td width="55%" align="center"><img src="docs/images/summary.png" alt="Purchase Summary listing items bought and gold spent"><br><sub><b>Purchase Summary:</b> what you bought and what it cost you, added up as you shop.</sub></td>
+  </tr>
+</table>
+
+- Prices show up on **loot rolls, trades and mail** too, so you know what you're rolling on.
+- Players running aux can **share the day's lowest prices** with each other over a chat channel. It's on by default; `/aux sharing` turns it off.
+
+---
+
+## 📥 Install in 3 steps
+
+1. **Download** the latest `aux-addon-vX.Y.Z.zip` from the **[Releases page](https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest)**. Pick the file named like that, *not* "Source code".
+2. **Unzip** it into your `World of Warcraft\Interface\AddOns` folder.
+   You should end up with `Interface\AddOns\aux-addon\aux-addon.toc`.
+3. **Restart the game** and talk to an auctioneer. That's it!
+
+> [!TIP]
+> Nothing else is required. The usual prices fill in as you scan, so run a few searches on your first day and let aux learn your market.
+
+> [!WARNING]
+> The folder must be called exactly `aux-addon`, and you can only run one copy of aux at a time. Remove any older version first.
+
+### Plays well with
+
+All optional. aux uses them if you have them:
+
+| Addon or mod | What you get |
+|---|---|
+| **[HearthDB](https://github.com/copypasteonly/HearthDB)** | Price history kept in a real database instead of a saved-variables file |
+| **[ClassicAPI](https://github.com/brues-code/ClassicAPI)** | An options menu under Escape, and faster bag and item lookups |
+| **DucielPerf 1.0.1+** | A faster item index |
+| **[AuctionQueryThrottle](https://github.com/brues-code/AuctionQueryThrottle)** | Faster paging on servers that allow it |
+| **pfUI** | The pfUI theme follows your own setup |
+| **ShaguTweaks** | Vendor prices for items you haven't sold yet |
+
+---
+
+## 📖 The manual
+
+Click a section to open it.
+
+<details>
+<summary><b>🖱️ Shortcuts</b></summary>
+
+- **Double-click** a grouped auction row to expand / collapse it
+- **Alt + Left-Click** selected row for Buyout / Cancel
+- **Alt + Right-Click** selected row for Bid / Cancel
+- **Right-Click** a row to search for that item
+- **Shift + Right-Click** a search result to toggle its item favorite
+- **Ctrl + Click** a row to preview supported items
+- **Shift + Click** a row to copy its link to chat
+- **Left-Click** a header to sort
+- **Right-Click** a price header to switch unit / stack pricing
+- **Tab** accepts search autocompletion
+
+</details>
+
+<details>
+<summary><b>🔎 Search filters</b></summary>
+
+Queries are separated by `;`, while individual filter parts use `/`.
+
+Examples:
 
 ```text
-World of Warcraft\Interface\AddOns\aux-addon
+felcloth/exact/stack/5
+recipe/usable/not/libram
+armor/cloth/50/intellect/stamina
 ```
 
-4. Restart the game.
+The built-in **Filter Builder** can be used as a visual tutorial for more advanced filters and logical operators.
 
-> The folder name must be `aux-addon` so it matches `aux-addon.toc`.
+</details>
 
-## ✨ Main changes
-
-This fork keeps aux's original behaviour and focuses on targeted low-risk improvements:
-
-- Bounded WDB item-cache scanning to avoid large synchronous warm-cache bursts.
-- Merchant bag-value refresh changed from permanent polling to one-shot deferred updates.
-- Reduced listener and scheduler bookkeeping overhead.
-- Daily Auction House minimum cache to avoid repeated SavedVariables parsing.
-- Reduced allocations in historical-value calculations.
-- Search, Auctions and Bids validation throttled to **10 Hz** instead of every frame.
-- Post-tab heavy UI work only runs when something actually changes.
-- Autopricing reuses historical, vendor-charge and disenchant calculations.
-- Reduced tooltip scans and temporary table creation.
-- Auction-listing rendering stops once all visible rows are filled.
-- Selection lookup returns immediately once the selected auction is found.
-- LFT price-sharing handler rejects unrelated traffic earlier and reuses cached daily minimums.
-- Disenchant tooltip calculations are skipped when both disenchant tooltip options are disabled.
-
-aux keeps the native Auction House query flow and waits for `CanSendAuctionQuery()` before requesting the next page. Optional client-side tools such as **[AuctionQueryThrottle](https://github.com/brues-code/AuctionQueryThrottle)** can reduce the vanilla 5-second client-side query delay on compatible servers. **Server-side rate limits still apply.** Embedded **ChatThrottleLib** remains unchanged for safe LFT price sharing.
-
-## 🏛️ Auction House Features
-
-### Search
-
-- Automatic multi-page scanning
-- Saved and favorite searches
-- Search-history navigation
-- Advanced filters and autocompletion
-- Sorting across all scanned pages
-- Historical-value percentage sorting
-- Unit / stack price switching
-- Quick Bid / Buyout
-- Real Time mode
-- Grouped results, item favorites and clearing recent searches
-- Purchase Summary with optional sidebar
-
-### Post
-
-- Automatic stack assembly and posting
-- Existing-auction scan
-- One-click undercut selection
-- Per-item posting settings
-- Optional bid-price listing
-- Auction versus vendor proceeds per stack
-- Saved stack sizes
-- Vendor and disenchant safeguards used by autopricing
-
-### Auctions & Bids
-
-- Dedicated active-auction and bid listings
-- Quick Cancel / Bid / Buyout validation
-- Grouped auction rows with expand / collapse support
-
-### Options menu
-
-With ClassicAPI, settings are also available under **Escape → AddOn Options → AddOns → Aux**.
-
-## 📊 Price History
-
-aux stores market information using two separate values:
-
-- **Today** — the lowest unit buyout known for the current day
-- **Value** — the long-term historical reference calculated from daily values
-
-The daily minimum can come from your own Auction House scans or from compatible `AuxData` messages received through **LFT** when sharing is enabled.
-
-At daily rollover, the minimum becomes a historical data point. aux keeps up to **11 daily values** and calculates an **age-weighted median** to keep the result stable without allowing repeated same-day scans to dominate the history.
-
-Old prices can be cleaned up with `/aux db`. **Deleted history cannot be restored**, and the market is shared by your characters on this account.
-
-Enable both tooltip values with:
-
-```text
-/aux tooltip value
-/aux tooltip daily
-```
-
-## 🔗 LFT Price Sharing
-
-Price sharing is enabled by default.
-
-Toggle it with:
-
-```text
-/aux sharing
-```
-
-Messages use the format:
-
-```text
-AuxData,<item_key>,<unit_buyout_price>
-```
-
-Only a lower daily minimum is stored. Searches of **15 pages or more are not broadcast** to reduce LFT channel traffic.
-
-## 🎨 Themes
-
-aux includes three interface styles:
-
-- **Blizzard** — default Blizzard-like theme
-- **Modern** — original-style modern theme
-- **pfui** — matches pfUI's colors, font and borders
-
-Switch with:
-
-```text
-/aux theme
-```
-
-### Blizzard-like Theme
-
-![Main Screen](https://i.imgur.com/8HTsH2D.png)
-![Search Screen](https://i.imgur.com/iwrPHIE.png)
-![Post Screen](https://i.imgur.com/mBVV7cf.png)
-
-## 📝 Commands
+<details>
+<summary><b>📝 All commands</b></summary>
 
 | Command | Function |
 |---|---|
@@ -178,34 +192,54 @@ Switch with:
 | `/aux clear item cache` | Clear aux item cache |
 | `/aux populate wdb` | Populate local item cache |
 
-## 🖱️ Useful Shortcuts
+</details>
 
-- **Double-click** a grouped auction row to expand / collapse it
-- **Alt + Left-Click** selected row for Buyout / Cancel
-- **Alt + Right-Click** selected row for Bid / Cancel
-- **Right-Click** a row to search for that item
-- **Shift + Right-Click** a search result to toggle its item favorite
-- **Ctrl + Click** a row to preview supported items
-- **Shift + Click** a row to copy its link to chat
-- **Left-Click** a header to sort
-- **Right-Click** a price header to switch unit / stack pricing
-- **Tab** accepts search autocompletion
+<details>
+<summary><b>📊 How prices are calculated</b></summary>
 
-## 🔎 Search Filters
+aux stores market information using two separate values:
 
-Queries are separated by `;`, while individual filter parts use `/`.
+- **Today** — the lowest unit buyout known for the current day
+- **Value** — the long-term historical reference calculated from daily values
 
-Examples:
+The daily minimum can come from your own Auction House scans or from compatible `AuxData` messages received through **LFT** when sharing is enabled.
+
+At daily rollover, the minimum becomes a historical data point. aux keeps up to **11 daily values** and calculates an **age-weighted median** to keep the result stable without allowing repeated same-day scans to dominate the history.
+
+Old prices can be cleaned up with `/aux db`. **Deleted history cannot be restored**, and the market is shared by your characters on this account.
+
+Enable both tooltip values with:
 
 ```text
-felcloth/exact/stack/5
-recipe/usable/not/libram
-armor/cloth/50/intellect/stamina
+/aux tooltip value
+/aux tooltip daily
 ```
 
-The built-in **Filter Builder** can be used as a visual tutorial for more advanced filters and logical operators.
+</details>
 
-## ⚙️ Compatibility
+<details>
+<summary><b>🔗 Price sharing</b></summary>
+
+Price sharing is enabled by default.
+
+Toggle it with:
+
+```text
+/aux sharing
+```
+
+Messages use the format:
+
+```text
+AuxData,<item_key>,<unit_buyout_price>
+```
+
+Only a lower daily minimum is stored. Searches of **15 pages or more are not broadcast** to reduce LFT channel traffic.
+
+</details>
+
+<details>
+<summary><b>⚙️ Compatibility and notes</b></summary>
 
 - World of Warcraft 1.12.1
 - Turtle WoW-style Auction House behaviour
@@ -215,26 +249,45 @@ The built-in **Filter Builder** can be used as a visual tutorial for more advanc
 - Existing aux SavedVariables format preserved
 - Existing LFT `AuxData` message format preserved
 
-## ⚠️ Notes
-
 - aux follows the normal `CanSendAuctionQuery()` flow. AuctionQueryThrottle can remove the vanilla client-side 5-second floor on compatible servers, but **server-side throttles still apply**.
 - `Today` is the **lowest price seen today**, not simply the most recently scanned listing.
 - Turtle WoW deposit costs can differ from the locally displayed estimate.
 - ChatThrottleLib is kept intact for safe chat-rate handling.
 
-## 📸 Additional Screenshots
+</details>
 
-### Search Results
+<details>
+<summary><b>🚀 What's different under the hood</b></summary>
 
-![Search Results](http://i.imgur.com/hI6ODqM.png)
+This fork keeps aux's original behaviour and focuses on targeted low-risk improvements:
 
-### Saved Searches
+- Bounded WDB item-cache scanning to avoid large synchronous warm-cache bursts.
+- Merchant bag-value refresh changed from permanent polling to one-shot deferred updates.
+- Reduced listener and scheduler bookkeeping overhead.
+- Daily Auction House minimum cache to avoid repeated SavedVariables parsing.
+- Reduced allocations in historical-value calculations.
+- Search, Auctions and Bids validation throttled to **10 Hz** instead of every frame.
+- Post-tab heavy UI work only runs when something actually changes.
+- Autopricing reuses historical, vendor-charge and disenchant calculations.
+- Reduced tooltip scans and temporary table creation.
+- Auction-listing rendering stops once all visible rows are filled.
+- Selection lookup returns immediately once the selected auction is found.
+- LFT price-sharing handler rejects unrelated traffic earlier and reuses cached daily minimums.
+- Disenchant tooltip calculations are skipped when both disenchant tooltip options are disabled.
 
-![Saved Searches](http://i.imgur.com/dICDnxR.png)
+aux keeps the native Auction House query flow and waits for `CanSendAuctionQuery()` before requesting the next page. Optional client-side tools such as **[AuctionQueryThrottle](https://github.com/brues-code/AuctionQueryThrottle)** can reduce the vanilla 5-second client-side query delay on compatible servers. **Server-side rate limits still apply.** Embedded **ChatThrottleLib** remains unchanged for safe LFT price sharing.
 
-### Filter Builder
+</details>
 
-![Filter Builder](http://i.imgur.com/8hilZc9.png)
+---
+
+<h3 align="center">Your next bargain is already listed.</h3>
+
+<p align="center">
+  <a href="https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest"><img src="https://img.shields.io/badge/Download%20aux-free-d4a017?style=for-the-badge" alt="Download aux for free"></a>
+</p>
+
+<p align="center"><sub>The pictures on this page are mockups drawn from the addon's own layout and colours; items, sellers and prices are made up. See the <a href="CHANGELOG.md">changelog</a> for what's new.</sub></p>
 
 ## 🙏 Credits
 
