@@ -122,7 +122,7 @@ const search = (theme, o = {}) => {
 const post = theme => {
   const inv = [['Arcanite Bar', 6], ['Dark Rune', 24], ['Dreamfoil', 60], ['Elixir of the Mongoose', 15], ['Felcloth', 35], ['Living Essence', 8], ['Runecloth', 180]]
   const rows = [[1, 4, 5, 86], [3, 4, 5, 88], [2, 3, 5, 91], [1, 2, 10, 94], [4, 4, 5, 97], [2, 4, 1, 104], [1, 3, 5, 112], [1, 4, 5, 138]]
-  const px = 220, pw = 544, value = ITEMS.Felcloth[2], mine = Math.ceil(value * .86) - 1
+  const px = 220, pw = 544, value = ITEMS.Felcloth[2], mine = Math.floor(value * .86 * .95)
   const slider = (y, text, v, f) => label(px + 13, y - 17, text) + box('track', px + 13, y + 3, 190, 8, `<s style="left:${f}%"></s>`) + input(px + 208, y - 2, 45, 18, v, 'text-align:center')
   const list = `<div class="head">${['Auctions', 'Time Left', 'Stack Size', 'Auction Buyout (per item)', '% Hist. Value'].map((t, i) => `<div class="hc one" style="width:${[15, 15, 15, 40, 15][i]}%;text-align:${i === 3 ? 'right' : 'center'}">${t}</div>`).join('')}</div>` +
     rows.map((r, i) => `<div class="row${i % 2 ? ' alt' : ''}${i === 0 ? ' sel' : ''}" style="height:18px;line-height:18px">${[r[0], time(r[1]), r[2] === 5 ? '<span style="color:#16ff16">5</span>' : r[2], money(value * r[3] / 100), pct(r[3])].map((c, j) => `<div class="c" style="width:${[15, 15, 15, 40, 15][j]}%;text-align:${j === 3 ? 'right' : 'center'}">${c}</div>`).join('')}</div>`).join('')
@@ -133,9 +133,9 @@ const post = theme => {
     box('panel', px, 8, pw, 191) + box('inv', px + 10, 14, 250, 40, icon('Felcloth', 36) + '<q>35</q><span>[Felcloth]</span>') +
     slider(82, 'Stack Size', 5, 24) + slider(124, 'Stack Count', 7, 92) + label(px + 13, 144, 'Duration') + input(px + 13, 159, 100, 20, '24 Hours') +
     box('check', px + 440, 14, 16, 16) + label(px + 461, 14, 'Hide this item') +
-    label(px + 291, 51, 'Unit Starting Price') + input(px + 293, 68, 180, 22, money(mine * .95), 'text-align:right') + label(px + 484, 71, pct(82)) +
-    label(px + 291, 93, 'Unit Buyout Price') + input(px + 293, 110, 180, 22, money(mine), 'text-align:right') + label(px + 484, 113, pct(86)) +
-    label(px + 484, 133, 'Undercut') + input(px + 483, 151, 48, 20, '0%', 'text-align:center') +
+    label(px + 291, 51, 'Unit Starting Price') + input(px + 293, 68, 124, 22, money(ITEMS.Felcloth[2] * .86 * .9), 'text-align:right') + label(px + 484, 71, pct(77)) +
+    label(px + 291, 93, 'Unit Buyout Price') + input(px + 293, 110, 124, 22, money(mine), 'text-align:right') + label(px + 484, 113, pct(82)) +
+    label(px + 423, 51, 'Undercut') + input(px + 425, 68, 48, 22, '10%', 'text-align:center') + label(px + 423, 93, 'Undercut') + input(px + 425, 110, 48, 22, '5%', 'text-align:center') +
     label(px + 293, 146, 'Unit Vendor Price: ' + short(500)) +
     label(px + 8, 181, `Per stack: AH ${short(mine * 5)} | Vendor ${short(2500)} | Difference ${short(mine * 5 - 2500)} before fees`, 'font-size:12.5px') +
     box('panel', px, 203, pw, 209) + box('table', px + 2, 205, pw - 22, 204, list) + box('scroll', px + pw - 16, 209, 12, 196, '<u></u><s></s><u class="dn"></u>'))

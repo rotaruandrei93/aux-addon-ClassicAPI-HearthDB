@@ -93,6 +93,10 @@ function handle.LOAD()
         purchase_summary = true,
         bag_click = 'auto',
     })
+    -- undercut_percent is for the buyout price; it was used for both prices up to 1.4.1
+    if account_data.undercut_start_percent == nil then
+        account_data.undercut_start_percent = account_data.undercut_percent
+    end
     do
         local key = format('%s|%s', GetCVar'realmName', UnitName'player')
         aux.character[key] = aux.character[key] or {}

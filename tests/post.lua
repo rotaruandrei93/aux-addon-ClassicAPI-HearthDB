@@ -40,7 +40,7 @@ assert(near(post.undercut(own, 5, nil, 5), 10000))
 account.undercut = false
 assert(near(post.undercut(other, 5, nil, 5), 10000))
 gsub = string.gsub
-account.undercut, account.undercut_percent = false, 5
+account.undercut, account.undercut_percent, account.undercut_start_percent = false, 5, 5
 assert(post.undercut_text() == 'off')
 for _, bad in {'', 'off', '51', '-1', 'x'} do assert(not post.set_undercut(bad)) end
 assert(not post.set_undercut(nil) and not account.undercut and account.undercut_percent == 5)
@@ -48,6 +48,29 @@ post.refresh = false
 assert(post.set_undercut('2.5%') and account.undercut and post.undercut_text() == '2.5' and post.refresh)
 post.refresh = false
 assert(post.set_undercut('2.5') and not post.refresh) -- unchanged
+assert(post.set_undercut('10', 'start') and account.undercut_start_percent == 10 and account.undercut_percent == 2.5)
+assert(post.set_undercut('0', 'buyout') and post.undercut_text('start') == '10' and post.undercut_text('buyout') == '0')
+-- both prices from one clicked auction
+do
+    local env = getfenv(post.price_update)
+    local prices = {}
+    env.selected_item = {key='x'}
+    setup('aux.core.history', 'M.value = function() end')
+    setup('aux.util.money', 'M.to_string = function() end')
+    env.stack_size_slider = {GetValue=function() return 1 end}
+    local box = {SetText=function() end}
+    env.unit_start_price_input, env.unit_buyout_price_input, env.start_price_percentage, env.buyout_price_percentage = box, box, box, box
+    env.set_unit_start_price = function(v) prices.start = v end
+    env.set_unit_buyout_price = function(v) prices.buyout = v end
+    env.get_unit_start_price, env.get_unit_buyout_price = function() end, function() end
+    env.set_buyout_selection({unit_price=10000, stack_size=1})
+    account.undercut_start_percent, account.undercut_percent = 10, 5
+    post.price_update() assert(prices.start == 9000 and prices.buyout == 9500)
+    account.undercut_start_percent = 0
+    post.price_update() assert(prices.start == 9500 and prices.buyout == 9500) -- capped at the buyout
+    env.set_buyout_selection() env.set_bid_selection({unit_price=8000, stack_size=1})
+    prices = {} post.price_update() assert(prices.start == 7999 and not prices.buyout)
+end
 print('PASS undercut by copper or percent, own auctions and disabled undercut')
 
 function CreateFrame() AuxTooltip = {SetScript=function() end} end

@@ -187,7 +187,12 @@ function price_update()
     if selected_item then
         local historical_value = history.value(selected_item.key)
         if get_bid_selection() or get_buyout_selection() then
-	        set_unit_start_price(undercut(get_bid_selection() or get_buyout_selection(), stack_size_slider:GetValue(), get_bid_selection(), aux.account_data.undercut_percent))
+	        local start_price = undercut(get_bid_selection() or get_buyout_selection(), stack_size_slider:GetValue(), get_bid_selection(), aux.account_data.undercut_start_percent)
+	        if get_buyout_selection() then
+	            -- an auction can't start above its buyout
+	            start_price = min(start_price, undercut(get_buyout_selection(), stack_size_slider:GetValue(), nil, aux.account_data.undercut_percent))
+	        end
+	        set_unit_start_price(start_price)
 	        unit_start_price_input:SetText(money.to_string(get_unit_start_price(), true, nil, nil, true))
         end
         if get_buyout_selection() then
@@ -426,20 +431,25 @@ function M.update_prices()
     refresh = true
 end
 
--- Sets the undercut percentage and turns undercutting on. Returns nil if it isn't a number from 0 to 50.
-function M.set_undercut(text)
+-- Sets the undercut percentage of the 'start' or 'buyout' price, or of both, and turns undercutting on.
+-- Returns nil if it isn't a number from 0 to 50.
+function M.set_undercut(text, price)
     local percent = tonumber((gsub(text or '', '%%$', '')))
     if not percent or not (percent >= 0 and percent <= 50) then return end
-    if percent ~= aux.account_data.undercut_percent or not aux.account_data.undercut then
-        aux.account_data.undercut_percent = percent
-        aux.account_data.undercut = true
+    local settings = aux.account_data
+    local start_percent = price == 'buyout' and settings.undercut_start_percent or percent
+    local buyout_percent = price == 'start' and settings.undercut_percent or percent
+    if not settings.undercut or start_percent ~= settings.undercut_start_percent or buyout_percent ~= settings.undercut_percent then
+        settings.undercut_start_percent, settings.undercut_percent = start_percent, buyout_percent
+        settings.undercut = true
         update_prices()
     end
     return true
 end
 
-function undercut_text()
-    return aux.account_data.undercut and tostring(aux.account_data.undercut_percent) or 'off'
+function undercut_text(price)
+    if not aux.account_data.undercut then return 'off' end
+    return tostring(price == 'start' and aux.account_data.undercut_start_percent or aux.account_data.undercut_percent)
 end
 
 function quantity_update(maximize_count)
@@ -658,7 +668,8 @@ end
 function on_update()
     if refresh then
         refresh = false
-        if not undercut_input.focused then undercut_input:SetText(undercut_text()) end
+        if not undercut_start_input.focused then undercut_start_input:SetText(undercut_text('start')) end
+        if not undercut_buyout_input.focused then undercut_buyout_input:SetText(undercut_text('buyout')) end
         price_update()
         update_item_configuration()
         update_inventory_listing()

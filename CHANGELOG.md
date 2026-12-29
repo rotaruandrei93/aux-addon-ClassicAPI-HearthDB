@@ -2,6 +2,15 @@
 
 All notable changes to this fork are documented here.
 
+## [1.5.0] - 2026-12-29
+
+### Added
+- Post tab: separate **Undercut** boxes for the starting price and the buyout price, next to each price. A percentage set before applies to both until you change one.
+- `/aux undercut start <percent>` and `/aux undercut buyout <percent>`. `/aux undercut <percent>` sets both, and so does the options menu.
+
+### Changed
+- When you click an auction, the starting price is never set above the buyout, which would block posting.
+
 ## [1.4.1] - 2026-12-29
 
 ### Added

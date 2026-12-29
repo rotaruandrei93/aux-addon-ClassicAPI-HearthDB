@@ -69,6 +69,7 @@ local function build_main(panel)
     check(12, 214, 'Automatic undercut (%)', a, 'undercut', 'undercut')
     local undercut = field(panel, 'AuxOptionsUndercut', 174, 215, 34)
     undercut:SetScript('OnTextChanged', changed)
+    local undercut_initial
     check(220, 214, 'Remember stack size', a, 'post_stack', 'post stack')
     check(12, 238, 'Show hidden items', a, 'showhidden', 'show hidden')
     check(220, 238, 'Show bids in Post *', a, 'post_bid', 'post bid')
@@ -107,7 +108,9 @@ local function build_main(panel)
             entry.widget:SetChecked(entry.initial)
         end
         scale:SetText(math.floor(a.scale * 100 + .5))
-        undercut:SetText(a.undercut_percent)
+        -- one box for both prices: empty while they differ
+        undercut_initial = a.undercut_start_percent == a.undercut_percent and tostring(a.undercut_percent) or ''
+        undercut:SetText(undercut_initial)
         hours, theme, bag_click = a.post_duration / 20, a.theme, a.bag_click
         captions()
         dirty = false
@@ -132,10 +135,12 @@ local function build_main(panel)
         end
         -- set directly: the slash command would also turn undercutting on
         local percent = tonumber(undercut:GetText())
-        if not percent or not (percent >= 0 and percent <= 50) then
+        if undercut:GetText() == undercut_initial then
+            -- unchanged
+        elseif not percent or not (percent >= 0 and percent <= 50) then
             aux.print('The undercut must be between 0 and 50 percent. 0 undercuts by 1 copper.')
-        elseif percent ~= a.undercut_percent then
-            a.undercut_percent = percent
+        else
+            a.undercut_start_percent, a.undercut_percent = percent, percent
             require('aux.tabs.post').update_prices()
         end
         if hours ~= a.post_duration / 20 then SlashCmdList.AUX('post duration ' .. hours) end

@@ -266,10 +266,47 @@ function aux.handle.INIT_UI()
         label:SetText('Hide this item')
         hide_checkbox = checkbox
     end
+    -- The undercut percentage of one price, to the right of its box
+    local function undercut_box(price_input, price, title)
+        local editbox = gui.editbox(frame.parameters)
+        editbox:SetPoint('LEFT', price_input, 'RIGHT', 8, 0)
+        editbox:SetWidth(48)
+        editbox:SetHeight(22)
+        editbox:SetAlignment('CENTER')
+        editbox:SetMaxLetters(5)
+        editbox.formatter = function(text) return tonumber(text) and text .. '%' or text end
+        editbox.change = function()
+            if this.focused then set_undercut(this:GetText(), price) end
+        end
+        editbox.enter = function() this:ClearFocus() end
+        editbox.focus_loss = function()
+            local text = this:GetText()
+            if not set_undercut(text, price) and text ~= '' and text ~= 'off' then
+                aux.print('The undercut must be between 0 and 50 percent. 0 undercuts by 1 copper.')
+            end
+            this:SetText(undercut_text(price))
+        end
+        editbox:SetScript('OnEnter', function()
+            GameTooltip:SetOwner(this, 'ANCHOR_RIGHT')
+            GameTooltip:SetText('Undercut: ' .. title)
+            GameTooltip:AddLine('How far this price goes below the auction you click in the list.', 1, 1, 1, 1)
+            GameTooltip:AddLine('0 to 50 percent. 0 undercuts by 1 copper.', 1, 1, 1, 1)
+            if price == 'start' then
+                GameTooltip:AddLine('The starting price is never set above the buyout.', 1, 1, 1, 1)
+            end
+            GameTooltip:AddLine('/aux undercut turns it on or off.', 1, 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        editbox:SetScript('OnLeave', function() GameTooltip:Hide() end)
+        local label = gui.label(editbox, gui.font_size.small)
+        label:SetPoint('BOTTOMLEFT', editbox, 'TOPLEFT', -2, 1)
+        label:SetText('Undercut')
+        return editbox
+    end
     do
         local editbox = gui.editbox(frame.parameters)
-        editbox:SetPoint('TOPRIGHT', -71, -60)
-        editbox:SetWidth(180)
+        editbox:SetPoint('TOPRIGHT', -127, -60)
+        editbox:SetWidth(124)
         editbox:SetHeight(22)
         editbox:SetAlignment('RIGHT')
         editbox:SetFontSize(17)
@@ -292,9 +329,10 @@ function aux.handle.INIT_UI()
             label:SetPoint('BOTTOMLEFT', editbox, 'TOPLEFT', -2, 1)
             label:SetText('Unit Starting Price')
         end
+        undercut_start_input = undercut_box(editbox, 'start', 'starting price')
         do
             local label = gui.label(editbox, 14)
-            label:SetPoint('LEFT', editbox, 'RIGHT', 8, 0)
+            label:SetPoint('LEFT', undercut_start_input, 'RIGHT', 8, 0)
             label:SetWidth(50)
             label:SetJustifyH('CENTER')
             start_price_percentage = label
@@ -304,7 +342,7 @@ function aux.handle.INIT_UI()
     do
         local editbox = gui.editbox(frame.parameters)
         editbox:SetPoint('TOPRIGHT', unit_start_price_input, 'BOTTOMRIGHT', 0, -19)
-        editbox:SetWidth(180)
+        editbox:SetWidth(124)
         editbox:SetHeight(22)
         editbox:SetAlignment('RIGHT')
         editbox:SetFontSize(17)
@@ -327,47 +365,15 @@ function aux.handle.INIT_UI()
             label:SetPoint('BOTTOMLEFT', editbox, 'TOPLEFT', -2, 1)
             label:SetText('Unit Buyout Price')
         end
+        undercut_buyout_input = undercut_box(editbox, 'buyout', 'buyout price')
         do
             local label = gui.label(editbox, 14)
-            label:SetPoint('LEFT', editbox, 'RIGHT', 8, 0)
+            label:SetPoint('LEFT', undercut_buyout_input, 'RIGHT', 8, 0)
             label:SetWidth(50)
             label:SetJustifyH('CENTER')
             buyout_price_percentage = label
         end
         unit_buyout_price_input = editbox
-    end
-    do
-        local editbox = gui.editbox(frame.parameters)
-        editbox:SetPoint('TOPRIGHT', -13, -151)
-        editbox:SetWidth(48)
-        editbox:SetHeight(20)
-        editbox:SetAlignment('CENTER')
-        editbox:SetMaxLetters(5)
-        editbox.formatter = function(text) return tonumber(text) and text .. '%' or text end
-        editbox.change = function()
-            if this.focused then set_undercut(this:GetText()) end
-        end
-        editbox.enter = function() this:ClearFocus() end
-        editbox.focus_loss = function()
-            local text = this:GetText()
-            if not set_undercut(text) and text ~= '' and text ~= 'off' then
-                aux.print('The undercut must be between 0 and 50 percent. 0 undercuts by 1 copper.')
-            end
-            this:SetText(undercut_text())
-        end
-        editbox:SetScript('OnEnter', function()
-            GameTooltip:SetOwner(this, 'ANCHOR_RIGHT')
-            GameTooltip:SetText('Undercut')
-            GameTooltip:AddLine('How far your price goes below the auction you click in the list.', 1, 1, 1, 1)
-            GameTooltip:AddLine('0 to 50 percent. 0 undercuts by 1 copper.', 1, 1, 1, 1)
-            GameTooltip:AddLine('/aux undercut turns it on or off.', 1, 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        editbox:SetScript('OnLeave', function() GameTooltip:Hide() end)
-        local label = gui.label(editbox, gui.font_size.small)
-        label:SetPoint('BOTTOMRIGHT', editbox, 'TOPRIGHT', 0, 1)
-        label:SetText('Undercut')
-        undercut_input = editbox
     end
     do
         local label = gui.label(frame.parameters, gui.font_size.medium)

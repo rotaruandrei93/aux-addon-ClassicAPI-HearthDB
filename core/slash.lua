@@ -13,8 +13,10 @@ end
 
 function undercut_status()
     if not aux.account_data.undercut then return status(false) end
-    local percent = aux.account_data.undercut_percent
-    return status(true) .. ', by ' .. aux.color.blue(percent > 0 and percent .. '%' or '1 copper')
+    local function amount(percent)
+        return aux.color.blue(percent > 0 and percent .. '%' or '1 copper')
+    end
+    return status(true) .. ', start by ' .. amount(aux.account_data.undercut_start_percent) .. ', buyout by ' .. amount(aux.account_data.undercut_percent)
 end
 
 function warn_reload()
@@ -34,7 +36,8 @@ function SlashCmdList.AUX(command)
 	    aux.account_data.scale = scale
     elseif arguments[1] == 'undercut' then
         if arguments[2] then
-            if not post.set_undercut(arguments[2]) then
+            local price = (arguments[2] == 'start' or arguments[2] == 'buyout') and arguments[2]
+            if not post.set_undercut(price and arguments[3] or not price and arguments[2], price) then
                 aux.print('The undercut must be between 0 and 50 percent. 0 undercuts by 1 copper.')
                 return
             end
@@ -120,7 +123,7 @@ function SlashCmdList.AUX(command)
         aux.print('- db stats | preview [days] | apply | cancel | purge | auto [days/off]')
 		aux.print('- scale [' .. aux.color.blue(aux.account_data.scale) .. ']')
 		aux.print('- ignore owner [' .. status(aux.account_data.ignore_owner) .. ']')
-		aux.print('- undercut | undercut <percent> [' .. undercut_status() .. ']')
+		aux.print('- undercut | undercut [start | buyout] <percent> [' .. undercut_status() .. ']')
 		aux.print('- post bid [' .. status(aux.account_data.post_bid) .. ']')
         aux.print('- post duration [' .. aux.color.blue(aux.account_data.post_duration / 60 * 3 .. 'h') .. ']')
 		aux.print('- post stack [' .. status(aux.account_data.post_stack) .. ']')
