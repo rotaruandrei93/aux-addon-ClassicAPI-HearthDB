@@ -17,9 +17,9 @@ Focused on **stability, compatibility and lower runtime overhead** while keeping
 
 ## 📦 Installation
 
-1. Download or clone the repository.
-2. Rename the addon folder to **`aux-addon`**.
-3. Copy it to:
+1. Download the latest `aux-addon-vX.Y.Z.zip` from the **[Releases page](https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest)**, not "Source code".
+2. Unpack it. You get a folder named **`aux-addon`**.
+3. Copy that folder to:
 
 ```text
 World of Warcraft\Interface\AddOns\aux-addon

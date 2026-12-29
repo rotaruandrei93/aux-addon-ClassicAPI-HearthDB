@@ -1,0 +1,64 @@
+name: Release
+
+# Publishes a ready-to-install zip. It unpacks to a folder named aux-addon,
+# which is the name WoW needs to load the addon.
+#
+# Runs on every push to main: if the version in aux-addon.toc has no release
+# yet, it tags that commit v<version> and publishes the release, with that
+# version's section of CHANGELOG.md as the notes. If the release already
+# exists it does nothing. To release: bump "## Version:" in the .toc, add a
+# "## [<version>] - <date>" section to CHANGELOG.md, and push to main.
+# Pushing a tag like v1.2.0 by hand works too.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          toc=$(sed -n 's/^## Version: \([0-9.]*\).*/\1/p' aux-addon.toc)
+          [ -n "$toc" ] || { echo "No version in aux-addon.toc"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "v$toc" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME but aux-addon.toc says $toc"; exit 1; }
+          fi
+          tag="v$toc"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists, nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Lua 5.0
+        if: steps.version.outputs.publish == 'true'
+        run: sh tests/install_lua.sh
+      - name: Tests
+        if: steps.version.outputs.publish == 'true'
+        run: sh tests/run.sh
+      - name: Build zip
+        if: steps.version.outputs.publish == 'true'
+        run: git archive --format=zip --prefix=aux-addon/ -o "aux-addon-${{ steps.version.outputs.tag }}.zip" HEAD
+      - name: Publish release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          notes=$(awk -v h="## [${TAG#v}]" 'index($0, h) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md)
+          gh release create "$TAG" "aux-addon-$TAG.zip" --target "$GITHUB_SHA" \
+            --title "aux $TAG" --notes "${notes:-See CHANGELOG.md}"
