@@ -35,10 +35,10 @@ It reads every page for you, remembers what things are worth, and shows you whic
 
 ## 🎨 One addon, four looks
 
-Same features, same layout. Type `/aux theme` to switch, then `/reload`.
+Same features, same layout. aux picks the one that matches your UI by itself: ForeverUI, pfUI or Blizzard. Want another? Type `/aux theme` to switch, then `/reload`.
 
 ### Blizzard
-*The default. Red buttons, gold text: it looks like it came with the game.*
+*For the game's own UI. Red buttons, gold text: it looks like it came with the game.*
 
 <p align="center"><img src="docs/images/theme-blizzard.png" alt="aux with the Blizzard theme" width="90%"></p>
 
@@ -53,7 +53,7 @@ Same features, same layout. Type `/aux theme` to switch, then `/reload`.
 <p align="center"><img src="docs/images/theme-pfui.png" alt="aux with the pfUI theme" width="90%"></p>
 
 ### ForeverUI
-*Made for [ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle) players: its metal frame, red buttons and golden tabs. Type `/aux theme forever`. Needs ForeverUI installed.*
+*Made for [ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle) players: its metal frame, red buttons and golden tabs. Needs ForeverUI installed.*
 
 <p align="center"><img src="docs/images/theme-forever.png" alt="aux with the ForeverUI theme" width="90%"></p>
 
@@ -195,7 +195,7 @@ The built-in **Filter Builder** can be used as a visual tutorial for more advanc
 | `/aux post stack` | Toggle saved stack size per item |
 | `/aux crafting cost` | Toggle crafting-cost information |
 | `/aux sharing` | Toggle LFT price sharing |
-| `/aux theme` | Switch between the blizzard, modern, pfui and forever themes, or name one: `/aux theme forever` |
+| `/aux theme` | Switch between auto, blizzard, modern, pfui and forever, or name one: `/aux theme auto` |
 | `/aux show hidden` | Toggle hidden Post items |
 | `/aux purchase summary` | Toggle Purchase Summary |
 | `/aux tooltip value` | Toggle historical Value |

@@ -42,6 +42,9 @@ do
                 auction_ui_loaded()
 			end
 		elseif event == 'VARIABLES_LOADED' then
+            if aux and aux.account and not aux.account.theme_auto then
+                aux.account.theme = gui.migrate_theme(aux.account.theme)
+            end
             gui.set_global_theme(aux and aux.account and aux.account.theme)
             -- run each handler protected so one failing UI piece can't stop the rest; errors are shown after login
             for _, f in handlers_INIT_UI do
@@ -58,11 +61,9 @@ do
 			end
 			for _, f in handlers_LOAD2 do f() end
 			print('loaded - /aux')
-			DEFAULT_CHAT_FRAME:AddMessage(LIGHTYELLOW_FONT_COLOR_CODE .. 'aux has 4 themes: blizzard, modern, pfui and forever. To switch, use /aux theme (or /aux theme pfui)')
+			DEFAULT_CHAT_FRAME:AddMessage(LIGHTYELLOW_FONT_COLOR_CODE .. 'aux theme: ' .. gui.get_theme() .. (account_data.theme == 'auto' and ' (auto)' or '') .. '. To switch, use /aux theme auto, blizzard, modern, pfui or forever')
 			if account_data.theme == 'forever' and not gui.is_forever() then
 				print('The forever theme needs the ForeverUI addon. Using the blizzard theme.')
-			elseif account_data.theme ~= 'forever' and gui.forever_available() then
-				print('You use ForeverUI: aux has a matching theme. Type /aux theme forever, then /reload.')
 			end
 		else
 			_M[event]()
@@ -94,7 +95,8 @@ function handle.LOAD()
         merchant_buy = {},
         merchant_sell = {},
         sharing = true,
-        theme = 'blizzard',
+        theme = 'auto',
+        theme_auto = true, -- the setting was made by a version that knows 'auto'
         purchase_summary = true,
         bag_click = 'auto',
         vendor_search = false,

@@ -93,10 +93,10 @@ function SlashCmdList.AUX(command)
 	elseif arguments[1] == 'sharing' then
 		aux.account_data.sharing = not aux.account_data.sharing
 		aux.print('sharing ' .. status(aux.account_data.sharing))
-    elseif arguments[1] == 'theme' and (arguments[2] == nil or (strlower(arguments[2]) == 'modern' or strlower(arguments[2]) == 'blizzard' or strlower(arguments[2]) == 'pfui' or strlower(arguments[2]) == 'forever')) then
-        local next_theme = {blizzard = 'modern', modern = 'pfui', pfui = 'forever', forever = 'blizzard'}
-        aux.account_data.theme = arguments[2] and strlower(arguments[2]) or next_theme[aux.account_data.theme] or 'blizzard'
-        aux.print('theme ' .. aux.color.blue(aux.account_data.theme))
+    elseif arguments[1] == 'theme' and (arguments[2] == nil or (strlower(arguments[2]) == 'modern' or strlower(arguments[2]) == 'blizzard' or strlower(arguments[2]) == 'pfui' or strlower(arguments[2]) == 'forever' or strlower(arguments[2]) == 'auto')) then
+        local next_theme = {auto = 'blizzard', blizzard = 'modern', modern = 'pfui', pfui = 'forever', forever = 'auto'}
+        aux.account_data.theme = arguments[2] and strlower(arguments[2]) or next_theme[aux.account_data.theme] or 'auto'
+        aux.print('theme ' .. aux.color.blue(aux.account_data.theme) .. (aux.account_data.theme == 'auto' and ': ' .. require('aux.gui').auto_theme() or ''))
         if aux.account_data.theme == 'forever' and not require('aux.gui').forever_available() then
             aux.print('This theme needs the ForeverUI addon. Without it, aux uses the blizzard theme.')
         end
@@ -141,7 +141,7 @@ function SlashCmdList.AUX(command)
 		aux.print('- clear item cache')
 		aux.print('- populate wdb')
 		aux.print('- sharing [' .. status(aux.account_data.sharing) .. ']')
-        aux.print('- theme [' .. aux.color[aux.account_data.theme == 'blizzard' and 'green' or 'red']('blizzard') .. ' | ' .. 
+        aux.print('- theme [' .. aux.color[aux.account_data.theme == 'auto' and 'green' or 'red']('auto') .. ' | ' .. aux.color[aux.account_data.theme == 'blizzard' and 'green' or 'red']('blizzard') .. ' | ' .. 
             aux.color[aux.account_data.theme == 'modern' and 'green' or 'red']('modern') .. ' | ' .. 
             aux.color[aux.account_data.theme == 'pfui' and 'green' or 'red']('pfui') .. ' | ' ..
             aux.color[aux.account_data.theme == 'forever' and 'green' or 'red']('forever') .. ']')

@@ -107,11 +107,24 @@ do
 	end
 end
 
--- Themes: 'blizzard' (default), 'modern' (flat dark), 'pfui' (flat, follows pfUI colors/font/class color) and
+-- Themes: 'auto' (default: follows the installed UI addon), 'blizzard', 'modern' (flat dark), 'pfui' (flat, follows pfUI colors/font/class color) and
 -- 'forever' (ForeverUI's own art, see gui/forever.lua; falls back to blizzard while ForeverUI isn't loaded)
 local current_theme = 'blizzard'
 
+-- The theme that matches the installed UI addon
+function M.auto_theme()
+    if forever_available() then return 'forever' end
+    return type(_G.pfUI) == 'table' and 'pfui' or 'blizzard'
+end
+
+-- Up to 1.8.0 there was no 'auto' and 'blizzard' was saved for everyone. Returns the setting to continue with.
+function M.migrate_theme(theme)
+    if theme == 'modern' or theme == 'pfui' and auto_theme() == 'blizzard' then return theme end
+    return 'auto'
+end
+
 function M.set_global_theme(theme)
+    if theme == nil or theme == 'auto' then theme = auto_theme() end
     current_theme = (theme == 'modern' or theme == 'pfui' or theme == 'forever' and forever_available()) and theme or 'blizzard'
     aux.set_color_theme(current_theme)
     if current_theme == 'pfui' and _G.pfUI then

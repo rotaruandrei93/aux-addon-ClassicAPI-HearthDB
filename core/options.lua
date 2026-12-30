@@ -4,8 +4,8 @@ local aux = require 'aux'
 local maintenance = require 'aux.core.maintenance'
 local history = require 'aux.core.history'
 
-local THEME_NAMES = {blizzard = 'Blizzard *', modern = 'Modern *', pfui = 'pfUI *', forever = 'ForeverUI *'}
-local NEXT_THEME = {blizzard = 'modern', modern = 'pfui', pfui = 'forever', forever = 'blizzard'}
+local THEME_NAMES = {auto = 'Auto *', blizzard = 'Blizzard *', modern = 'Modern *', pfui = 'pfUI *', forever = 'ForeverUI *'}
+local NEXT_THEME = {auto = 'blizzard', blizzard = 'modern', modern = 'pfui', pfui = 'forever', forever = 'auto'}
 
 local BAG_CLICK_NAMES = {auto = 'by open tab', search = 'search', post = 'post'}
 local NEXT_BAG_CLICK = {auto = 'search', search = 'post', post = 'auto'}
@@ -81,7 +81,7 @@ local function build_main(panel)
     local hours, theme, bag_click, duration, style, bag
     local function captions()
         duration:SetText('Post: ' .. hours .. 'h')
-        style:SetText(THEME_NAMES[theme] or THEME_NAMES.blizzard)
+        style:SetText(THEME_NAMES[theme] or THEME_NAMES.auto)
         bag:SetText('Right-click bag item: ' .. (BAG_CLICK_NAMES[bag_click] or BAG_CLICK_NAMES.auto))
     end
     duration = button(panel, 152, 298, 110, '', function()
@@ -91,7 +91,7 @@ local function build_main(panel)
     end)
     style = button(panel, 276, 298, 120, '', function()
         changed()
-        theme = NEXT_THEME[theme] or 'blizzard'
+        theme = NEXT_THEME[theme] or 'auto'
         captions()
     end)
     bag = button(panel, 152, 326, 244, '', function()

@@ -41,5 +41,29 @@ fill._shown = nil
 assert(rawget(fill, '_Hide'), 'empty bar hides its fill')
 
 local slash = assert(io.open('core/slash.lua')):read('*a')
-assert(string.find(slash, "pfui = 'forever', forever = 'blizzard'", 1, true), 'theme cycle')
+assert(string.find(slash, "pfui = 'forever', forever = 'auto'", 1, true), 'theme cycle')
+-- auto follows the installed UI addon
+local core = assert(io.open('gui/core.lua')):read('*a')
+local first = string.find(core, 'function M.auto_theme()', 1, true)
+local last = string.find(core, 'function M.is_blizzard()', 1, true)
+aux = {set_color_theme = function() end, immutable = setmetatable({}, {__sub = function(_, t) return t end})}
+strfind = string.find
+assert(loadstring("local current_theme = 'blizzard'\n" .. string.sub(core, first, last - 1)))()
+local function check(forever, pf, setting, expected)
+    ForeverUI, UIAtlas.data = forever and {} or nil, forever and setmetatable({}, {__index = function() return {'art', 0, 1, 0, 1, 9, 9} end}) or {}
+    pfUI = pf and {} or nil
+    M.set_global_theme(setting)
+    assert(M.get_theme() == expected, tostring(setting) .. ' gave ' .. M.get_theme() .. ', not ' .. expected)
+end
+check(false, false, 'auto', 'blizzard')
+check(false, false, 'forever', 'blizzard')
+check(false, true, nil, 'pfui')
+check(false, true, 'blizzard', 'blizzard')
+check(true, false, 'auto', 'forever')
+check(true, true, 'auto', 'forever')
+check(true, true, 'pfui', 'pfui')
+assert(M.migrate_theme('blizzard') == 'auto' and M.migrate_theme('pfui') == 'auto' and M.migrate_theme('modern') == 'modern')
+check(false, false, 'auto', 'blizzard')
+assert(M.migrate_theme('pfui') == 'pfui', 'pfui look without pfUI was a choice')
+
 print('PASS forever theme needs ForeverUI and its art')

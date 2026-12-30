@@ -2,6 +2,12 @@
 
 All notable changes to this fork are documented here.
 
+## [1.9.0] - 2026-12-30
+
+### Changed
+- aux picks its theme by itself: the ForeverUI theme with ForeverUI, the pfUI theme with pfUI, the blizzard theme otherwise. With both, ForeverUI wins. This is the new default, `/aux theme auto`.
+- Existing setups move to `auto` once, except those on the modern theme. A theme you pick afterwards stays.
+
 ## [1.8.0] - 2026-12-30
 
 ### Added
