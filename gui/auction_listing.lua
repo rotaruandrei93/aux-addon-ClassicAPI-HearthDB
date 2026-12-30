@@ -730,7 +730,9 @@ local methods = {
 
         for _, cell in self.headCells do
             local tex = cell:GetNormalTexture()
-            if not gui.blizzard_skin() then
+            if gui.is_forever() then
+                gui.forever_sort(cell, nil)
+            elseif not gui.blizzard_skin() then
                 tex:SetTexture[[Interface\AddOns\aux-AddOn\WorldStateFinalScore-Highlight]]
                 tex:SetTexCoord(.017, 1, .083, .909)
                 tex:SetAlpha(.5)
@@ -749,7 +751,9 @@ local methods = {
         if getn(self.sorts) > 0 then
             local last_sort = self.sorts[1]
             local tex = self.headCells[last_sort.index]:GetNormalTexture()
-            if last_sort.descending then
+            if gui.is_forever() then
+                gui.forever_sort(self.headCells[last_sort.index], last_sort.descending and 'down' or 'up')
+            elseif last_sort.descending then
                 if not gui.blizzard_skin() then
                     if gui.is_pfui() then tex:SetTexture(0, 0, 0, 0); self.headCells[last_sort.index]:SetBackdropBorderColor(1, .82, 0, 1) else tex:SetTexture(.8, .6, 1, .8) end
                 else
@@ -1033,7 +1037,10 @@ function M.new(parent, rows, columns)
         local highlight = cell:CreateTexture()
         tex:SetAllPoints()
         highlight:SetAllPoints()
-        if not gui.blizzard_skin() then
+        if gui.is_forever() then
+            gui.forever_head(cell)
+            highlight:SetTexture(1, .82, 0, .5)
+        elseif not gui.blizzard_skin() then
             tex:SetTexture([[Interface\AddOns\aux-AddOn\WorldStateFinalScore-Highlight]])
             tex:SetTexCoord(.017, 1, .083, .909)
             tex:SetAlpha(.5)
@@ -1079,7 +1086,9 @@ function M.new(parent, rows, columns)
         end
         local highlight = row:CreateTexture()
         highlight:SetAllPoints()
-        if not gui.blizzard_skin() then
+        if gui.is_forever() then
+            gui.forever_row_highlight(highlight)
+        elseif not gui.blizzard_skin() then
             if gui.is_pfui() then highlight:SetTexture(1, 1, 1, .1) else highlight:SetTexture(1, .9, 0, .5) end
         else
             highlight:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
@@ -1107,7 +1116,7 @@ function M.new(parent, rows, columns)
                 cell:SetPoint('TOPLEFT', row.cells[j - 1], 'TOPRIGHT')
             end
 
-            if gui.blizzard_skin() or mod(j, 2) == 1 then
+            if gui.blizzard_skin() or not gui.is_forever() and mod(j, 2) == 1 then
                 local tex = cell:CreateTexture()
                 tex:SetAllPoints()
                 if not gui.blizzard_skin() then
@@ -1126,7 +1135,11 @@ function M.new(parent, rows, columns)
             tinsert(row.cells, cell)
         end
 
-        if mod(i, 2) == 0 then
+        if gui.is_forever() then
+            local tex = row:CreateTexture(nil, 'BACKGROUND')
+            tex:SetAllPoints()
+            gui.forever_stripe(tex, i)
+        elseif mod(i, 2) == 0 then
             local tex = row:CreateTexture()
             tex:SetAllPoints()
             if gui.is_pfui() then tex:SetTexture(.12, .12, .12, .35) else tex:SetTexture(.3, .3, .3, .3) end

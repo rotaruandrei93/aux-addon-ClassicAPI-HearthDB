@@ -123,6 +123,7 @@ function handle.INIT_UI()
         local money_frame = CreateFrame('Frame', '$parentMoneyFrame', aux_frame.content, 'SmallMoneyFrameTemplate')
         money_frame:SetPoint('RIGHT', btn, 'LEFT', 5, 0)
         money_frame:SetToplevel()
+        if gui.is_forever() then gui.forever_money(aux_frame.content, money_frame, 145) end
         if gui.blizzard_skin() then
             local texture = aux_frame.content:CreateTexture(nil, 'ARTWORK')
             gui.set_size(texture, 145, 34)

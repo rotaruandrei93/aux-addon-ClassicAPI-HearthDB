@@ -107,11 +107,12 @@ do
 	end
 end
 
--- Themes: 'blizzard' (default), 'modern' (flat dark) and 'pfui' (flat, follows pfUI colors/font/class color)
+-- Themes: 'blizzard' (default), 'modern' (flat dark), 'pfui' (flat, follows pfUI colors/font/class color) and
+-- 'forever' (ForeverUI's own art, see gui/forever.lua; falls back to blizzard while ForeverUI isn't loaded)
 local current_theme = 'blizzard'
 
 function M.set_global_theme(theme)
-    current_theme = (theme == 'modern' or theme == 'pfui') and theme or 'blizzard'
+    current_theme = (theme == 'modern' or theme == 'pfui' or theme == 'forever' and forever_available()) and theme or 'blizzard'
     aux.set_color_theme(current_theme)
     if current_theme == 'pfui' and _G.pfUI then
         local config = _G.pfUI_config
@@ -160,6 +161,10 @@ function M.frame_width(frame)
         return (right - left) / (ref:GetRight() - ref:GetLeft()) * ref:GetWidth()
     end
     return frame:GetWidth() / frame:GetEffectiveScale()
+end
+
+function M.is_forever()
+    return current_theme == 'forever'
 end
 
 function M.is_pfui()
@@ -242,9 +247,9 @@ function M.pfui_box(frame, transp)
     frame:SetBackdropBorderColor(aux.color.content.border())
 end
 
--- pfUI buttons keep Blizzard's gold text
+-- pfUI and ForeverUI buttons keep Blizzard's gold text
 local function button_text_color(enabled)
-    if is_pfui() then
+    if is_pfui() or is_forever() then
         if enabled then return 1, .82, 0 end
         return .5, .5, .5
     end
@@ -253,6 +258,7 @@ local function button_text_color(enabled)
 end
 
 function M.set_window_style(frame, left, right, top, bottom)
+    if is_forever() then return forever_window(frame) end
     if pfui_native() then
         -- same as pfUI's Blizzard AH skin: CreateBackdrop(AuctionFrame, nil, nil, .75) + shadow
         pf_call('CreateBackdrop', frame, nil, true, .75)
@@ -263,11 +269,13 @@ function M.set_window_style(frame, left, right, top, bottom)
 end
 
 function M.set_panel_style(frame, left, right, top, bottom)
+    if is_forever() then return forever_plate(frame) end
     if pfui_native() then return pfui_box(frame, .45) end
     set_frame_style(frame, aux.color.panel.background, aux.color.panel.border, left, right, top, bottom)
 end
 
 function M.set_content_style(frame, left, right, top, bottom)
+    if is_forever() then return forever_plate(frame) end
     if is_pfui() then return pfui_box(frame) end
     set_frame_style(frame, aux.color.content.background, aux.color.content.border, left, right, top, bottom)
 end
@@ -278,8 +286,8 @@ function M.set_scrollbar_style(scrollFrame, points)
     scrollBar:ClearAllPoints()
     local native = pfui_native()
     for _, pt in ipairs(points) do
-        if native then
-            -- pfUI keeps the up/down arrow buttons, which sit outside the bar: make room for them
+        if native or is_forever() then
+            -- pfUI and ForeverUI keep the up/down arrow buttons, which sit outside the bar: make room for them
             local y = pt[4] or 0
             if strfind(pt[1], 'TOP', 1, true) then y = y - 17 else y = y + 17 end
             scrollBar:SetPoint(pt[1], pt[2], pt[3] or 0, y)
@@ -288,7 +296,10 @@ function M.set_scrollbar_style(scrollFrame, points)
         end
     end
 
-    if native and pf_call('SkinScrollbar', scrollBar) then
+    if is_forever() then
+        scrollBar:SetWidth(16)
+        forever_scrollbar(scrollBar)
+    elseif native and pf_call('SkinScrollbar', scrollBar) then
         scrollBar:SetWidth(16)
     elseif not blizzard_skin() then
         scrollBar:SetWidth(10)
@@ -317,7 +328,7 @@ end
 
 function M.panel(parent)
     local panel = CreateFrame('Frame', nil, parent)
-    set_panel_style(panel)
+    if is_forever() then forever_panel(panel) else set_panel_style(panel) end
     return panel
 end
 
@@ -352,10 +363,10 @@ function M.button(parent, text_height)
     set_size(button, 80, 24)
     
     if not blizzard_skin() then
-        set_content_style(button)
+        if not is_forever() then set_content_style(button) end
         local highlight = button:CreateTexture(nil, 'HIGHLIGHT')
         highlight:SetAllPoints()
-        if is_pfui() then
+        if is_pfui() or is_forever() then
             highlight:SetTexture(0, 0, 0, 0)
         else
             highlight:SetTexture(1, 1, 1, .2)
@@ -379,12 +390,19 @@ function M.button(parent, text_height)
         end
         do
             local label = button:CreateFontString()
-            label:SetFont(font, text_height)
+            -- the client's font is wider than Arial Narrow
+            label:SetFont(is_forever() and forever_font() or font, is_forever() and min(text_height, 12) or text_height)
             label:SetAllPoints(button)
             label:SetJustifyH('CENTER')
             label:SetJustifyV('CENTER')
             label:SetTextColor(button_text_color(true))
             button:SetFontString(label)
+        end
+        if is_forever() then
+            local text = button:GetFontString()
+            text:SetShadowColor(0, 0, 0, 1)
+            text:SetShadowOffset(1, -1)
+            forever_button(button)
         end
         if pfui_native() and pf_call('SkinButton', button) then
             button:GetFontString():SetFont(font, text_height, 'OUTLINE')
@@ -410,7 +428,8 @@ function M.button(parent, text_height)
                 part:SetTexture([[Interface\Buttons\UI-Panel-Button-Up]])
             end
         end
-        return self:default_Enable()
+        self:default_Enable()
+        if self.forever_paint then self.forever_paint() end
     end
     button.default_Disable = button.Disable
     function button:Disable()
@@ -423,7 +442,8 @@ function M.button(parent, text_height)
                 part.SetTexture = textureLock
             end
         end
-        return self:default_Disable()
+        self:default_Disable()
+        if self.forever_paint then self.forever_paint() end
     end
 
     return button
@@ -476,7 +496,15 @@ do
 		tab.id = id
 		tab.group = self
 
-        if not blizzard_skin() then
+        if is_forever() then
+            tab:SetHeight(32)
+            tab.text = tab:CreateFontString()
+            tab.text:SetFont(forever_font(), 11)
+            tab.text:SetShadowColor(0, 0, 0, 1)
+            tab.text:SetShadowOffset(1, -1)
+            tab:SetFontString(tab.text)
+            forever_tab(tab)
+        elseif not blizzard_skin() then
             tab:SetHeight(27)
             set_panel_style(tab)
             if is_pfui() then pfui_box(tab) end
@@ -531,18 +559,18 @@ do
 			if self._orientation == 'UP' then
 				tab:SetPoint('BOTTOMLEFT', self._frame, 'TOPLEFT', 4, blizzard_skin() and -8 or -1)
 			elseif self._orientation == 'DOWN' then
-				tab:SetPoint('TOPLEFT', self._frame, 'BOTTOMLEFT', 4, blizzard_skin() and -8 or (tab.pf_native and -1 or 1))
+				tab:SetPoint('TOPLEFT', self._frame, 'BOTTOMLEFT', is_forever() and 8 or 4, blizzard_skin() and -8 or is_forever() and -6 or (tab.pf_native and -1 or 1))
             end
 		else
 			if self._orientation == 'UP' then
 				tab:SetPoint('BOTTOMLEFT', self._tabs[getn(self._tabs)], 'BOTTOMRIGHT', blizzard_skin() and -16 or (tab.pf_native and 1 or 2), 0)
 			elseif self._orientation == 'DOWN' then
-				tab:SetPoint('TOPLEFT', self._tabs[getn(self._tabs)], 'TOPRIGHT', blizzard_skin() and -16 or (tab.pf_native and 1 or 2), 0)
+				tab:SetPoint('TOPLEFT', self._tabs[getn(self._tabs)], 'TOPRIGHT', blizzard_skin() and -16 or is_forever() and 3 or (tab.pf_native and 1 or 2), 0)
 			end
 		end
 
         if not blizzard_skin() then
-		    tab:SetWidth(tab:GetFontString():GetStringWidth() + 24)
+		    tab:SetWidth(is_forever() and max(72, tab:GetFontString():GetStringWidth() + 20) or tab:GetFontString():GetStringWidth() + 24)
         end
 
 		tinsert(self._tabs, tab)
@@ -561,7 +589,9 @@ do
 		do (self._on_select or pass)(id) end
 	end
 	function mt.__index:update()
-        if not blizzard_skin() then
+        if is_forever() then
+            for _, tab in self._tabs do forever_select_tab(tab, self._selected == tab.id) end
+        elseif not blizzard_skin() then
             for _, tab in self._tabs do
                 if tab.group._selected == tab.id then
                     if is_pfui() then tab.text:SetTextColor(1, 1, 1) else tab.text:SetTextColor(aux.color.label.enabled()) end
@@ -597,7 +627,10 @@ function M.editbox(parent)
     editbox:SetMaxLetters(nil)
     editbox:SetHeight(24)
     editbox:SetTextColor(0, 0, 0, 0)
-    if not blizzard_skin() then
+    if is_forever() then
+        forever_input(editbox)
+        editbox:SetTextInsets(6, 6, 3, 3)
+    elseif not blizzard_skin() then
         set_content_style(editbox)
     end
     editbox:SetScript('OnEscapePressed', function()
@@ -660,8 +693,9 @@ function M.editbox(parent)
 	    self.overlay:SetFont(font, size)
     end
     local overlay = label(editbox)
-    overlay:SetPoint('LEFT', 1.5, 0)
-    overlay:SetPoint('RIGHT', -1.5, 0)
+    local inset = is_forever() and 6 or 1.5
+    overlay:SetPoint('LEFT', inset, 0)
+    overlay:SetPoint('RIGHT', -inset, 0)
     overlay:SetTextColor(aux.color.text.enabled())
     editbox.overlay = overlay
     editbox:SetAlignment('LEFT')
@@ -700,7 +734,7 @@ do
 		tex:Show()
 	end
 
-	-- pfUI skin: the fill eases toward its target, a spark rides its leading edge, and it fades out shortly after completing
+	-- pfUI and ForeverUI skins: the fill eases toward its target, a spark rides its leading edge, and it fades out shortly after completing
 	local function update_bar_main()
 		local value, target, now = this:GetValue(), this.target, GetTime()
 		local elapsed = arg1 or 0.02
@@ -726,6 +760,7 @@ do
 		if abs(goal - alpha) < .01 then alpha = goal end
 		this.fade = alpha
 		this:SetAlpha(alpha)
+		if this.forever_fill then this.forever_fill(value, frame_width(this)) end
 		if not this.spark then return end
 
 		-- GetWidth() is off by the UI scale here (the bar is sized by its anchors), which left the
@@ -763,8 +798,10 @@ do
 			this.sweep_b:Hide()
 		end
 	end
+	-- one fill with an animation, for both kinds of progress
+	local function single_fill() return is_pfui() or is_forever() end
 	local function set_target(bar, value)
-		if is_pfui() then
+		if single_fill() then
 			bar.target = value
 			if value < bar:GetValue() then bar:SetValue(value) end
 		else
@@ -785,14 +822,14 @@ do
 	        status_bar:SetStatusBarTexture(blizzard_skin() and [[Interface\Glues\LoadingBar\Loading-BarFill]] or 
                 [[Interface\Buttons\WHITE8X8]])
             if not blizzard_skin() then
-	            if is_pfui() then
-	                status_bar:Hide() -- unused on pfUI: the single fill below shows the furthest progress
+	            if single_fill() then
+	                status_bar:Hide() -- unused on pfUI and ForeverUI: the single fill below shows the furthest progress
 	            else
 	                status_bar:SetStatusBarColor(.42, .42, .42, 1)
 	            end
             end
 	        status_bar:SetFrameLevel(level + 2)
-	        if not is_pfui() then status_bar:SetScript('OnUpdate', update_bar) end
+	        if not single_fill() then status_bar:SetScript('OnUpdate', update_bar) end
 	        self.secondary_status_bar = status_bar
 	    end
 	    do
@@ -802,7 +839,13 @@ do
 	        if inset > 0 then status_bar:SetPoint('TOPLEFT', self, 'TOPLEFT', inset, -inset); status_bar:SetPoint('BOTTOMRIGHT', self, 'BOTTOMRIGHT', -inset, inset) else status_bar:SetAllPoints() end
 	        status_bar:SetStatusBarTexture(blizzard_skin() and [[Interface\Glues\LoadingBar\Loading-BarFill]] or 
                 [[Interface\Buttons\WHITE8X8]])
-            if is_pfui() then
+            if is_forever() then
+                status_bar:ClearAllPoints()
+                status_bar:SetPoint('TOPLEFT', self, 'TOPLEFT', 3, -4)
+                status_bar:SetPoint('BOTTOMRIGHT', self, 'BOTTOMRIGHT', -3, 4)
+                status_bar:GetStatusBarTexture():SetAlpha(0) -- drawn by forever_fill: the client can't crop a piece of a sheet
+                status_bar.forever_fill = forever_progress(self, status_bar)
+            elseif is_pfui() then
                 -- fill sits inside the button's border, with a soft vertical gradient, a glow and a bright leading edge
                 local pad = inset + 2
                 status_bar:ClearAllPoints()
@@ -840,8 +883,8 @@ do
             elseif not blizzard_skin() then
 	            status_bar:SetStatusBarColor(.19, .22, .33, 1)
             end
-	        status_bar:SetFrameLevel(level + 3)
-	        status_bar:SetScript('OnUpdate', is_pfui() and update_bar_main or update_bar)
+	        if not is_forever() then status_bar:SetFrameLevel(level + 3) end
+	        status_bar:SetScript('OnUpdate', single_fill() and update_bar_main or update_bar)
 	        self.primary_status_bar = status_bar
 	    end
 	    do
@@ -866,7 +909,7 @@ do
 
 	    -- overall: combined progress of all queries, for skins with a single fill
 	    function self:update_status(primary_status, secondary_status, overall)
-	        if is_pfui() then
+	        if single_fill() then
 	            if overall then
 	                self.progress_a, self.progress_b = overall, overall
 	                set_target(self.primary_status_bar, overall)
@@ -892,7 +935,7 @@ do
 	    function self:reset()
 	        self:set_text('')
 	        self:update_status(1, 1)
-	        if is_pfui() then
+	        if single_fill() then
 	            local bar = self.primary_status_bar
 	            bar.target, bar.done_at, bar.fade = nil, nil, 0
 	            bar:SetValue(0)
@@ -912,6 +955,11 @@ function M.item(parent)
     btn:RegisterForClicks()
     item.texture = _G[btn:GetName() .. 'Icon']
     item.texture:SetTexCoord(.06, .94, .06, .94)
+    if is_forever() then
+        local slot = btn:GetNormalTexture()
+        if slot then slot:SetAlpha(0) end
+        forever_icon(btn)
+    end
     if pfui_native() then
         btn:SetNormalTexture(nil)
         btn:SetPushedTexture(nil)
@@ -978,7 +1026,7 @@ function M.dropdown(parent)
     local dropdown = CreateFrame('Frame', unique_name(), parent, 'UIDropDownMenuTemplate')
 
     if not blizzard_skin() then
-        set_content_style(dropdown, 0, 0, 4, 4)
+        if not is_forever() then set_content_style(dropdown, 0, 0, 4, 4) end
 
         _G[dropdown:GetName() .. 'Left']:Hide()
         _G[dropdown:GetName() .. 'Middle']:Hide()
@@ -1011,6 +1059,7 @@ function M.dropdown(parent)
             button:SetScale(.9)
             button:SetPoint('RIGHT', dropdown, 0, 0)
         end
+        if is_forever() then forever_dropdown(dropdown, button, 4, 4) end
 
         local text = _G[dropdown:GetName() .. 'Text']
         text:ClearAllPoints()
@@ -1033,7 +1082,9 @@ function M.slider(parent)
     slider:SetHitRectInsets(0, 0, -12, -12)
     slider:SetValue(0)
 
-    if not blizzard_skin() then
+    if is_forever() then
+        forever_slider(slider)
+    elseif not blizzard_skin() then
         set_panel_style(slider)
         local thumb_texture = slider:CreateTexture(nil, 'ARTWORK')
         thumb_texture:SetPoint('CENTER', 0, 0)
@@ -1074,6 +1125,11 @@ function M.checkbox(parent)
     checkbox:SetWidth(size)
     checkbox:SetHeight(size)
     if not blizzard_skin() then
+        if is_forever() then
+            set_size(checkbox, 18)
+            forever_checkbox(checkbox)
+            return checkbox
+        end
         set_content_style(checkbox)
         checkbox:SetNormalTexture(nil)
         checkbox:SetPushedTexture(nil)

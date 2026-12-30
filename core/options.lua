@@ -4,8 +4,8 @@ local aux = require 'aux'
 local maintenance = require 'aux.core.maintenance'
 local history = require 'aux.core.history'
 
-local THEME_NAMES = {blizzard = 'Blizzard *', modern = 'Modern *', pfui = 'pfUI *'}
-local NEXT_THEME = {blizzard = 'modern', modern = 'pfui', pfui = 'blizzard'}
+local THEME_NAMES = {blizzard = 'Blizzard *', modern = 'Modern *', pfui = 'pfUI *', forever = 'ForeverUI *'}
+local NEXT_THEME = {blizzard = 'modern', modern = 'pfui', pfui = 'forever', forever = 'blizzard'}
 
 local BAG_CLICK_NAMES = {auto = 'by open tab', search = 'search', post = 'post'}
 local NEXT_BAG_CLICK = {auto = 'search', search = 'post', post = 'auto'}

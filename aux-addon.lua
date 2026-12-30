@@ -58,7 +58,12 @@ do
 			end
 			for _, f in handlers_LOAD2 do f() end
 			print('loaded - /aux')
-			DEFAULT_CHAT_FRAME:AddMessage(LIGHTYELLOW_FONT_COLOR_CODE .. 'aux has 3 themes: blizzard, modern and pfui. To switch, use /aux theme (or /aux theme pfui)')
+			DEFAULT_CHAT_FRAME:AddMessage(LIGHTYELLOW_FONT_COLOR_CODE .. 'aux has 4 themes: blizzard, modern, pfui and forever. To switch, use /aux theme (or /aux theme pfui)')
+			if account_data.theme == 'forever' and not gui.is_forever() then
+				print('The forever theme needs the ForeverUI addon. Using the blizzard theme.')
+			elseif account_data.theme ~= 'forever' and gui.forever_available() then
+				print('You use ForeverUI: aux has a matching theme. Type /aux theme forever, then /reload.')
+			end
 		else
 			_M[event]()
 		end

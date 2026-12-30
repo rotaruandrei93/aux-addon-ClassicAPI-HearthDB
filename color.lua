@@ -29,7 +29,7 @@ end
 M.color = immutable-{
 	none = setmetatable({}, {__metatable=false, __newindex=pass, __call=function(_, v) return v end, __concat=function(_, v) return v end}),
 	text = immutable-{enabled = C(255, 254, 250, 1), disabled = C(147, 151, 139, 1)},
-	label = immutable-{enabled = C(216, 225, 211, 1), disabled = C(150, 148, 140, 1)},
+	label = immutable-{enabled = C(216, 225, 211, 1, 'label.enabled'), disabled = C(150, 148, 140, 1)},
 	link = C(153, 255, 255, 1),
 	window = immutable-{background = C(24, 24, 24, .93, 'window.background'), border = C(30, 30, 30, 1, 'window.border')},
 	panel = immutable-{background = C(24, 24, 24, 1, 'panel.background'), border = C(255, 255, 255, .03, 'panel.border')},
@@ -77,6 +77,12 @@ function M.set_color_theme(theme)
 	for key, list in dynamic do
 		local d = defaults[key]
 		list[1], list[2], list[3], list[4] = d[1], d[2], d[3], d[4]
+	end
+	if theme == 'forever' then
+		-- gold captions, as in the client's own windows, and separators in the bronze of ForeverUI's edges
+		set_dynamic('label.enabled', 1, .82, 0, 1)
+		set_dynamic('content.background', .36, .29, .17, .8)
+		return
 	end
 	if theme ~= 'pfui' then return end
 

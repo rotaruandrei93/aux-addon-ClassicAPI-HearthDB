@@ -33,6 +33,7 @@ function methods:SetGradientAlpha(_, r, g, b, a, r2, g2, b2, a2) self.a1, self.a
 function CreateFrame() return object() end
 function label() return object() end
 function is_pfui() return true end
+function is_forever() return false end
 function blizzard_skin() return false end
 function pfui_native() return false end
 font_size = {medium = 12}

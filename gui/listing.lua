@@ -178,7 +178,9 @@ local methods = {
 
 	    local tex = col:CreateTexture()
 	    tex:SetAllPoints()
-        if not gui.blizzard_skin() then
+        if gui.is_forever() then
+            gui.forever_head(col)
+        elseif not gui.blizzard_skin() then
             tex:SetTexture([[Interface\AddOns\aux-AddOn\WorldStateFinalScore-Highlight]])
             tex:SetTexCoord(.017, 1, .083, .909)
             tex:SetAlpha(.5)
@@ -209,7 +211,8 @@ local methods = {
         cell.text = text
         text:SetFont(gui.font, ROW_TEXT_SIZE)
         text:SetJustifyV('CENTER')
-        text:SetPoint('TOPLEFT', 1, -1)
+        -- ForeverUI's boxes have a metal edge
+        text:SetPoint('TOPLEFT', gui.is_forever() and colNum == 1 and 5 or 1, -1)
         text:SetPoint('BOTTOMRIGHT', -1, 1)
         cell:SetHeight(ROW_HEIGHT)
         cell.st = self
@@ -239,7 +242,12 @@ local methods = {
         end
         local highlight = row:CreateTexture()
         highlight:SetAllPoints()
-        if not gui.blizzard_skin() then
+        if gui.is_forever() then
+            local stripe = row:CreateTexture(nil, 'BACKGROUND')
+            stripe:SetAllPoints()
+            gui.forever_stripe(stripe, getn(self.rows) + 1)
+            gui.forever_row_highlight(highlight)
+        elseif not gui.blizzard_skin() then
             if gui.is_pfui() then highlight:SetTexture(1, 1, 1, .1) else highlight:SetTexture(1, .9, 0, .4) end
         else
             highlight:SetTexture([[Interface\QuestFrame\UI-QuestTitleHighlight]])

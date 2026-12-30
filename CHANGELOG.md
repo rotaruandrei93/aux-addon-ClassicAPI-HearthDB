@@ -2,6 +2,12 @@
 
 All notable changes to this fork are documented here.
 
+## [1.8.0] - 2026-12-30
+
+### Added
+- A fourth theme, `forever`, for players of [ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle): its metal window frame, red buttons, golden tabs, search boxes, column heads, scroll bars and cast bar. Type `/aux theme forever`, then `/reload`. It uses the art of the installed ForeverUI; without it, aux shows the blizzard theme.
+- aux tells you about the theme at login when it finds ForeverUI.
+
 ## [1.7.2] - 2026-12-29
 
 ### Fixes

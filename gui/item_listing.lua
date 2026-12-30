@@ -98,7 +98,9 @@ function M.new(parent, on_click, selected)
 		local highlight = row:CreateTexture()
 		highlight:SetAllPoints(row)
 		highlight:Hide()
-        if not gui.blizzard_skin() then
+        if gui.is_forever() then
+            gui.forever_row_highlight(highlight)
+        elseif not gui.blizzard_skin() then
             if gui.is_pfui() then highlight:SetTexture(1, 1, 1, .1) else highlight:SetTexture(1, .9, 0, .4) end
         else
             highlight:SetTexture([[Interface\QuestFrame\UI-QuestTitleHighlight]])

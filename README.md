@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest"><img src="https://img.shields.io/github/v/release/rotaruandrei93/aux-addon-ClassicAPI-HearthDB?label=Download&style=for-the-badge&color=d4a017" alt="Download the latest version"></a>
   <img src="https://img.shields.io/badge/WoW-1.12.1%20%2F%20Turtle%20WoW-8b5a2b?style=for-the-badge" alt="For WoW 1.12.1 and Turtle WoW">
-  <img src="https://img.shields.io/badge/Themes-Blizzard%20%7C%20Modern%20%7C%20pfUI-2f6db5?style=for-the-badge" alt="Three themes: Blizzard, Modern and pfUI">
+  <img src="https://img.shields.io/badge/Themes-Blizzard%20%7C%20Modern%20%7C%20pfUI%20%7C%20ForeverUI-2f6db5?style=for-the-badge" alt="Four themes: Blizzard, Modern, pfUI and ForeverUI">
 </p>
 
 <h3 align="center">Somebody just listed Felcloth at 41% of its usual price.<br>Would you have noticed?</h3>
@@ -27,13 +27,13 @@ It reads every page for you, remembers what things are worth, and shows you whic
 - 🎒 **Right-click your bags.** Search for an item or put it up for sale straight from your bags.
 - ✂️ **Undercut with one click.** Click a competitor's auction and aux sets your price just below it, by 1 copper or by any percentage you like.
 - 🧠 **Prices that remember.** aux builds its own price history as you scan, and shows it in your tooltips.
-- 🎨 **Three looks.** Classic Blizzard, clean Modern, or pfUI. Switch any time.
+- 🎨 **Four looks.** Classic Blizzard, clean Modern, pfUI or ForeverUI. Switch any time.
 
 <p align="center"><a href="https://github.com/rotaruandrei93/aux-addon-ClassicAPI-HearthDB/releases/latest"><b>⬇️ Download aux</b></a></p>
 
 ---
 
-## 🎨 One addon, three looks
+## 🎨 One addon, four looks
 
 Same features, same layout. Type `/aux theme` to switch, then `/reload`.
 
@@ -51,6 +51,11 @@ Same features, same layout. Type `/aux theme` to switch, then `/reload`.
 *Made for pfUI players. With pfUI installed, it uses your own colours, font and borders.*
 
 <p align="center"><img src="docs/images/theme-pfui.png" alt="aux with the pfUI theme" width="90%"></p>
+
+### ForeverUI
+*Made for [ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle) players: its metal frame, red buttons and golden tabs. Type `/aux theme forever`. Needs ForeverUI installed.*
+
+<p align="center"><img src="docs/images/theme-forever.png" alt="aux with the ForeverUI theme" width="90%"></p>
 
 ---
 
@@ -118,6 +123,7 @@ All optional. aux uses them if you have them:
 | **DucielPerf 1.0.1+** | A faster item index |
 | **[AuctionQueryThrottle](https://github.com/brues-code/AuctionQueryThrottle)** | Faster paging on servers that allow it |
 | **pfUI** | The pfUI theme follows your own setup, and its price list tells aux what vendors pay |
+| **[ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle)** | The ForeverUI theme draws aux with its art |
 | **ShaguTweaks** | Vendor prices for items you haven't sold yet |
 
 ---
@@ -189,7 +195,7 @@ The built-in **Filter Builder** can be used as a visual tutorial for more advanc
 | `/aux post stack` | Toggle saved stack size per item |
 | `/aux crafting cost` | Toggle crafting-cost information |
 | `/aux sharing` | Toggle LFT price sharing |
-| `/aux theme` | Switch between Blizzard, Modern and pfui themes |
+| `/aux theme` | Switch between the blizzard, modern, pfui and forever themes, or name one: `/aux theme forever` |
 | `/aux show hidden` | Toggle hidden Post items |
 | `/aux purchase summary` | Toggle Purchase Summary |
 | `/aux tooltip value` | Toggle historical Value |

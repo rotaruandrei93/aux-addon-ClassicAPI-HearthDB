@@ -238,7 +238,7 @@ function M.update_display()
     local right = (anchor:GetRight() or 0) * scale
     local top = (anchor:GetTop() or 0) * scale
     local screen_width, screen_height = UIParent:GetWidth(), UIParent:GetHeight()
-    local gap = gui.blizzard_skin() and 9 or 2
+    local gap = gui.blizzard_skin() and 9 or gui.is_forever() and gui.FOREVER_TITLE + 6 or 2
     local above = screen_height - top - gap - 4
     local max_height = math.min(MAX_HEIGHT, above)
     local side = aux.account_data.purchase_sidebar or above < MIN_HEIGHT

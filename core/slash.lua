@@ -93,10 +93,13 @@ function SlashCmdList.AUX(command)
 	elseif arguments[1] == 'sharing' then
 		aux.account_data.sharing = not aux.account_data.sharing
 		aux.print('sharing ' .. status(aux.account_data.sharing))
-    elseif arguments[1] == 'theme' and (arguments[2] == nil or (strlower(arguments[2]) == 'modern' or strlower(arguments[2]) == 'blizzard' or strlower(arguments[2]) == 'pfui')) then
-        local next_theme = {blizzard = 'modern', modern = 'pfui', pfui = 'blizzard'}
+    elseif arguments[1] == 'theme' and (arguments[2] == nil or (strlower(arguments[2]) == 'modern' or strlower(arguments[2]) == 'blizzard' or strlower(arguments[2]) == 'pfui' or strlower(arguments[2]) == 'forever')) then
+        local next_theme = {blizzard = 'modern', modern = 'pfui', pfui = 'forever', forever = 'blizzard'}
         aux.account_data.theme = arguments[2] and strlower(arguments[2]) or next_theme[aux.account_data.theme] or 'blizzard'
         aux.print('theme ' .. aux.color.blue(aux.account_data.theme))
+        if aux.account_data.theme == 'forever' and not require('aux.gui').forever_available() then
+            aux.print('This theme needs the ForeverUI addon. Without it, aux uses the blizzard theme.')
+        end
         warn_reload()
 	elseif arguments[1] == 'hdb' then
 		if arguments[2] == 'clean' then
@@ -140,7 +143,8 @@ function SlashCmdList.AUX(command)
 		aux.print('- sharing [' .. status(aux.account_data.sharing) .. ']')
         aux.print('- theme [' .. aux.color[aux.account_data.theme == 'blizzard' and 'green' or 'red']('blizzard') .. ' | ' .. 
             aux.color[aux.account_data.theme == 'modern' and 'green' or 'red']('modern') .. ' | ' .. 
-            aux.color[aux.account_data.theme == 'pfui' and 'green' or 'red']('pfui') .. ']')
+            aux.color[aux.account_data.theme == 'pfui' and 'green' or 'red']('pfui') .. ' | ' ..
+            aux.color[aux.account_data.theme == 'forever' and 'green' or 'red']('forever') .. ']')
 		aux.print('- hdb (HearthDB status) | hdb clean (remove old SavedVariables copy of the price history)')
 		aux.print('- show hidden [' .. status(aux.account_data.showhidden) .. ']')
 		aux.print('- purchase sidebar [' .. status(aux.account_data.purchase_sidebar) .. ']')
