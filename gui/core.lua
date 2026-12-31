@@ -135,6 +135,11 @@ function M.set_global_theme(theme)
         end
         M.font = pfui_font
     end
+    if current_theme == 'forever' then
+        -- one font in the whole window, as in ForeverUI; it is wider than Arial Narrow
+        M.font = forever_font()
+        M.font_size = aux.immutable-{small = 11, medium = 12, large = 13}
+    end
     if current_theme == 'pfui' then
         -- pfUI uses small text; the default sizes look huge and overflow
         M.font_size = aux.immutable-{small = 11, medium = 12, large = 13}
@@ -271,7 +276,6 @@ local function button_text_color(enabled)
 end
 
 function M.set_window_style(frame, left, right, top, bottom)
-    if is_forever() then return forever_window(frame) end
     if pfui_native() then
         -- same as pfUI's Blizzard AH skin: CreateBackdrop(AuctionFrame, nil, nil, .75) + shadow
         pf_call('CreateBackdrop', frame, nil, true, .75)
@@ -1010,6 +1014,7 @@ function M.label(parent, size)
 end
 
 function M.horizontal_line(parent, y_offset, inverted_color)
+    if is_forever() then return forever_line(parent, y_offset) end
     local texture = parent:CreateTexture()
     texture:SetPoint('TOPLEFT', parent, 'TOPLEFT', 2, y_offset)
     texture:SetPoint('TOPRIGHT', parent, 'TOPRIGHT', -2, y_offset)
@@ -1023,6 +1028,7 @@ function M.horizontal_line(parent, y_offset, inverted_color)
 end
 
 function M.vertical_line(parent, x_offset, top_offset, bottom_offset, inverted_color)
+    if is_forever() then return forever_vertical_line(parent, x_offset, top_offset or -2, bottom_offset or 2) end
     local texture = parent:CreateTexture()
     texture:SetPoint('TOPLEFT', parent, 'TOPLEFT', x_offset, top_offset or -2)
     texture:SetPoint('BOTTOMLEFT', parent, 'BOTTOMLEFT', x_offset, bottom_offset or 2)

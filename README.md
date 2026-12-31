@@ -53,7 +53,7 @@ Same features, same layout. aux picks the one that matches your UI by itself: Fo
 <p align="center"><img src="docs/images/theme-pfui.png" alt="aux with the pfUI theme" width="90%"></p>
 
 ### ForeverUI
-*Made for [ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle) players: its metal frame, red buttons and golden tabs. Needs ForeverUI installed.*
+*Made for [ForeverUI](https://github.com/rotaruandrei93/ForeverUI-Turtle) players: its metal frame with the auctioneer's portrait, red buttons and golden tabs. It follows the Wildwood and Crypt themes of ForeverUI too. Needs ForeverUI installed.*
 
 <p align="center"><img src="docs/images/theme-forever.png" alt="aux with the ForeverUI theme" width="90%"></p>
 

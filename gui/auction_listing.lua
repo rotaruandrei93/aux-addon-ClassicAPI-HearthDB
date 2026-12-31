@@ -1027,7 +1027,7 @@ function M.new(parent, rows, columns)
 
         local text = cell:CreateFontString()
         text:SetJustifyH('CENTER')
-        text:SetFont(gui.font, 12)
+        text:SetFont(gui.font, gui.is_forever() and 10 or 12)
         text:SetTextColor(aux.color.label.enabled())
         cell:SetFontString(text)
         if not column.isPrice then cell:SetText(column.title or '') end -- TODO
@@ -1101,7 +1101,7 @@ function M.new(parent, rows, columns)
             local cell = CreateFrame('Frame', nil, row)
             local text = cell:CreateFontString()
             cell.text = text
-            text:SetFont(gui.font, min(gui.is_pfui() and 12 or 14, rt.ROW_HEIGHT))
+            text:SetFont(gui.font, min((gui.is_pfui() or gui.is_forever()) and 12 or 14, rt.ROW_HEIGHT))
             text:SetJustifyH(column.align or 'LEFT')
             text:SetJustifyV('CENTER')
             text:SetPoint('TOPLEFT', 1, -1)

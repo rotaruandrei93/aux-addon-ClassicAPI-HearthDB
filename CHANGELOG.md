@@ -2,6 +2,15 @@
 
 All notable changes to this fork are documented here.
 
+## [1.10.0] - 2026-12-31
+
+### Fixes
+- The ForeverUI theme works with current versions of ForeverUI. Two pictures it used are gone from them, which made aux fall back to the blizzard theme. A missing picture no longer switches the theme off.
+
+### Changed
+- More of ForeverUI in the theme: the auctioneer's portrait in the metal frame, stone behind the window, the auction house's own page buttons, item plate and empty slots, bronze separators, its cast bar, and one font throughout.
+- The theme follows the theme chosen in ForeverUI (Wildwood, Crypt).
+
 ## [1.9.0] - 2026-12-30
 
 ### Changed

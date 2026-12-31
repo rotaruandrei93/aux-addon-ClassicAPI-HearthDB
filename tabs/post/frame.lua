@@ -30,6 +30,8 @@ function aux.handle.INIT_UI()
     frame.inventory:SetPoint('TOPLEFT', 0, 0)
     frame.inventory:SetPoint('BOTTOMLEFT', 0, 0)
 
+    if gui.is_forever() then gui.forever_panel(frame.inventory, 'auctionhouse-background-categories') end
+
     frame.parameters = gui.panel(frame.content)
     frame.parameters:SetHeight(191)
     frame.parameters:SetPoint('TOPLEFT', frame.inventory, 'TOPRIGHT', THEME_PADDING, 0)
@@ -151,6 +153,7 @@ function aux.handle.INIT_UI()
     do
         item = gui.item(frame.parameters)
         item:SetPoint('TOPLEFT', 10, -6)
+        if gui.is_forever() then gui.forever_item_plate(item.button, 320) end
         item.button:SetScript('OnEnter', function()
             if selected_item then
                 info.set_tooltip(selected_item.itemstring, this, 'ANCHOR_RIGHT')

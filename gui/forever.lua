@@ -19,41 +19,55 @@ local function entry(name)
     if type(e) == 'table' and type(e[1]) == 'string' and e[5] and e[6] and e[7] then return e end
 end
 
-local NEEDED = {
-    'ui-frame-metal-cornertopleft', 'ui-frame-metal-cornertopright', 'ui-frame-metal-cornerbottomleft', 'ui-frame-metal-cornerbottomright',
-    '_ui-frame-metal-edgetop', '_ui-frame-metal-edgebottom', '!ui-frame-metal-edgeleft', '!ui-frame-metal-edgeright',
-    '_ui-frame-toptilestreaks', 'ui-frame-innertopleft', 'ui-frame-innertopright', 'ui-frame-innerbotleftcorner', 'ui-frame-innerbotright',
-    '_ui-frame-innertoptile', '_ui-frame-innerbottile', '!ui-frame-innerlefttile', '!ui-frame-innerrighttile',
-    '128-redbutton-left', '128-redbutton-left-pressed', '128-redbutton-left-disabled',
-    '_128-redbutton-center', '_128-redbutton-center-pressed', '_128-redbutton-center-disabled',
-    '128-redbutton-right', '128-redbutton-right-pressed', '128-redbutton-right-disabled', '128-redbutton-highlight',
-    'redbutton-exit', 'redbutton-exit-pressed', 'redbutton-highlight', 'checkbox-minimal', 'checkmark-minimal',
-    'minimal_sliderbar_left', 'minimal_sliderbar_right', '_minimal_sliderbar_middle', 'minimal_sliderbar_button',
-    'common-dropdown-textholder-c60', 'common-dropdown-a-button', 'common-search-border-left', 'common-search-border-middle', 'common-search-border-right',
-    'uiframe-activetab-left', '_uiframe-activetab-center', 'uiframe-activetab-right', 'uiframe-tab-left-c60', '_uiframe-tab-center-c60', 'uiframe-tab-right-c60',
-    'minimal-scrollbar-arrow-top-c60', 'minimal-scrollbar-arrow-bottom-c60', 'minimal-scrollbar-track-top-c60', '!minimal-scrollbar-track-middle-c60',
-    'minimal-scrollbar-track-bottom-c60', 'minimal-scrollbar-thumb-top-c60', 'minimal-scrollbar-thumb-middle-c60',
-    'auctionhouse-background-index', 'auctionhouse-nav-button', 'auctionhouse-nav-button-select', 'auctionhouse-nav-button-highlight',
-    'auctionhouse-rowstripe-1', 'auctionhouse-rowstripe-2', 'auctionhouse-ui-row-highlight', 'auctionhouse-ui-row-select',
-    'auctionhouse-ui-sortarrow', 'auctionhouse-itemicon-small-border',
-    'ui-castingbar-filling-standard', 'ui-castingbar-frame',
-}
-
--- True when ForeverUI is loaded and has every piece used here
+-- True when ForeverUI is loaded with its window art. Its sheets change between versions, so single pieces may be
+-- missing: those are left out (see draw), the rest of the theme stays.
 function M.forever_available()
-    for _, name in NEEDED do
-        if not entry(name) then return false end
+    return entry('ui-frame-metal-cornertopright') and entry('128-redbutton-left') and true or false
+end
+
+-- ForeverUI's own functions put its pieces on textures: they give the art of the theme chosen in ForeverUI
+-- (Crypt, Wildwood) and change it when the player does.
+local function apply(texture, name, e)
+    local fui = _G.ForeverUI
+    local templates = fui.Templates
+    if type(templates) == 'table' and type(templates.Art) == 'function' and templates.Art(name) and type(templates.Place) == 'function' then
+        templates.Place(texture, name)
+    elseif type(fui.SetAtlas) == 'function' then
+        fui.SetAtlas(texture, name, true)
+    else
+        texture:SetTexture(e[1])
     end
-    return true
+end
+
+local function file(texture, path)
+    local env = _G.ForeverUI_Env
+    local set = type(env) == 'table' and type(env._M) == 'table' and env._M.SetTexture
+    if type(set) == 'function' then set(texture, path) else texture:SetTexture(path) end
 end
 
 -- Shows a piece on a texture. x1, x2, y1, y2: only this part of it, in the piece's own pixels
+local BLANK = {'', 0, 1, 0, 1, 16, 16}
 local function draw(texture, name, x1, x2, y1, y2)
     local e = entry(name)
+    if not e then
+        texture:SetTexture(0, 0, 0, 0)
+        return BLANK
+    end
+    apply(texture, name, e)
     local w, h = (e[3] - e[2]) / e[6], (e[5] - e[4]) / e[7]
-    texture:SetTexture(e[1])
     texture:SetTexCoord(e[2] + (x1 or 0) * w, e[2] + (x2 or e[6]) * w, e[4] + (y1 or 0) * h, e[4] + (y2 or e[7]) * h)
     return e
+end
+
+-- A state of a button: the client makes its texture from a file, then the piece is drawn on it
+local function state(button, name, art)
+    local e = entry(art)
+    if not e then return end
+    button['Set' .. name .. 'Texture'](button, e[1])
+    local texture = button['Get' .. name .. 'Texture'](button)
+    draw(texture, art)
+    if name == 'Highlight' then texture:SetBlendMode('ADD') end
+    return texture
 end
 
 local function piece(frame, name, layer, width, height)
@@ -125,23 +139,59 @@ end
 M.FOREVER_TITLE = 22
 local SIDE = 4
 
-function M.forever_window(frame)
-    local background = frame:CreateTexture(nil, 'BACKGROUND')
-    background:SetTexture(.07, .066, .07, .96)
-    background:SetPoint('TOPLEFT', -SIDE, 2)
-    background:SetPoint('BOTTOMRIGHT', SIDE, -SIDE)
+-- A picture repeated over an area of the frame, in tiles of size x size
+local function tiles(frame, path, size, left, top, width, height)
+    for x = 0, width - 1, size do
+        for y = 0, height - 1, size do
+            local texture = frame:CreateTexture(nil, 'BACKGROUND')
+            local w, h = min(size, width - x), min(size, height - y)
+            file(texture, path)
+            texture:SetTexCoord(0, w / size, 0, h / size)
+            texture:SetWidth(w)
+            texture:SetHeight(h)
+            texture:SetPoint('TOPLEFT', left + x, top - y)
+        end
+    end
+end
+
+-- width, height: of the frame, whose size is not set yet
+function M.forever_window(frame, width, height)
+    tiles(frame, ART .. [[framegeneral\ui-background-rock]], 512, -SIDE, 2, width + 2 * SIDE, height + SIDE + 2)
     local streaks = piece(frame, '_ui-frame-toptilestreaks', 'BORDER')
     streaks:SetPoint('TOPLEFT', -SIDE, 1)
     streaks:SetPoint('TOPRIGHT', SIDE, 1)
-    -- the corners' own offsets in ForeverUI, moved out by the room above
-    border(frame, 'ARTWORK', {
-        {'ui-frame-metal-cornertopleft', -8 - SIDE - 5, 16 + FOREVER_TITLE}, {'ui-frame-metal-cornertopright', 2 + SIDE, 16 + FOREVER_TITLE},
-        {'ui-frame-metal-cornerbottomleft', -8 - SIDE - 5, -8 - SIDE}, {'ui-frame-metal-cornerbottomright', 2 + SIDE, -8 - SIDE},
+
+    -- the auctioneer in the ring of the upper left corner
+    local ring = entry('ui-frame-portraitmetal-cornertopleft') and true
+    local face = CreateFrame('Frame', nil, frame)
+    face:SetAllPoints(frame)
+    face:SetFrameLevel(frame:GetFrameLevel() + 19)
+    if ring then
+        local portrait = face:CreateTexture(nil, 'OVERLAY')
+        portrait:SetWidth(50)
+        portrait:SetHeight(50)
+        portrait:SetPoint('CENTER', frame, 'TOPLEFT', 21, 0)
+        frame.forever_portrait = portrait
+        face:SetScript('OnShow', function() SetPortraitTexture(portrait, 'npc') end)
+    end
+
+    -- the metal lies over the contents; its upper corners are drawn with the title bar
+    local metal = CreateFrame('Frame', nil, frame)
+    metal:SetPoint('TOPLEFT', -SIDE, FOREVER_TITLE)
+    metal:SetPoint('BOTTOMRIGHT', SIDE, -SIDE)
+    metal:SetFrameLevel(frame:GetFrameLevel() + 20)
+    border(metal, 'OVERLAY', {
+        {ring and 'ui-frame-portraitmetal-cornertopleft' or 'ui-frame-metal-cornertopleft', -13, 16}, {'ui-frame-metal-cornertopright', 2, 16},
+        {'ui-frame-metal-cornerbottomleft', -13, -8}, {'ui-frame-metal-cornerbottomright', 2, -8},
     }, {'_ui-frame-metal-edgetop', '_ui-frame-metal-edgebottom', '!ui-frame-metal-edgeleft', '!ui-frame-metal-edgeright'})
     -- the title bar moves the window too
     frame:SetHitRectInsets(-SIDE, -SIDE, -FOREVER_TITLE, -SIDE)
 
-    local title = frame:CreateFontString(nil, 'OVERLAY')
+    -- above the edge that a theme of ForeverUI lays over the metal
+    local bar = CreateFrame('Frame', nil, frame)
+    bar:SetAllPoints(frame)
+    bar:SetFrameLevel(frame:GetFrameLevel() + 32)
+    local title = bar:CreateFontString(nil, 'OVERLAY')
     title:SetFont(forever_font(), 12)
     title:SetTextColor(1, .82, 0)
     title:SetShadowColor(0, 0, 0, 1)
@@ -151,20 +201,20 @@ function M.forever_window(frame)
 
     local close = CreateFrame('Button', nil, frame)
     set_size(close, 24, 24)
+    close:SetFrameLevel(frame:GetFrameLevel() + 33)
     close:SetPoint('TOPRIGHT', frame, 'TOPRIGHT', SIDE - 1, FOREVER_TITLE + 1)
-    for state, name in {Normal='redbutton-exit', Pushed='redbutton-exit-pressed', Highlight='redbutton-highlight'} do
-        close['Set' .. state .. 'Texture'](close, entry(name)[1])
-        local texture = close['Get' .. state .. 'Texture'](close)
-        draw(texture, name)
-        if state == 'Highlight' then texture:SetBlendMode('ADD') end
-    end
+    state(close, 'Normal', 'redbutton-exit')
+    state(close, 'Pushed', 'redbutton-exit-pressed')
+    state(close, 'Highlight', 'redbutton-highlight')
     close:SetScript('OnClick', function() frame:Hide() end)
 end
 
 -- The boxes inside the window: dark leather with a thin metal edge
-function M.forever_panel(frame)
-    local background = frame:CreateTexture(nil, 'BACKGROUND')
-    draw(background, 'auctionhouse-background-index')
+function M.forever_panel(frame, art)
+    local background = frame.forever_ground or frame:CreateTexture(nil, 'BACKGROUND')
+    draw(background, art or 'auctionhouse-background-index')
+    if frame.forever_ground then return end
+    frame.forever_ground = background
     background:SetPoint('TOPLEFT', 2, -2)
     background:SetPoint('BOTTOMRIGHT', -2, 2)
     border(frame, 'BORDER', {
@@ -188,10 +238,12 @@ function M.forever_button(button)
     right:SetPoint('BOTTOMRIGHT', 0, 0)
     middle:SetPoint('TOPLEFT', left, 'TOPRIGHT', 0, 0)
     middle:SetPoint('BOTTOMRIGHT', right, 'BOTTOMLEFT', 0, 0)
+    button.forever_art = {left, middle, right}
 
     function button.forever_paint(pressed)
         local suffix = button:IsEnabled() ~= 1 and '-disabled' or pressed and '-pressed' or ''
         local l, r = entry('128-redbutton-left' .. suffix), entry('128-redbutton-right' .. suffix)
+        if not (l and r) then return end
         local height = button:GetHeight()
         local scale = (height and height > 0 and height or 24) / l[7]
         local ends = min(l[6] * scale, button:GetWidth() / 2)
@@ -206,12 +258,11 @@ function M.forever_button(button)
     button:SetScript('OnShow', function() this.forever_paint() end)
     button:SetScript('OnSizeChanged', function() this.forever_paint() end)
 
-    button:SetHighlightTexture(entry'128-redbutton-highlight'[1])
-    local highlight = button:GetHighlightTexture()
-    draw(highlight, '128-redbutton-highlight')
-    highlight:ClearAllPoints()
-    highlight:SetAllPoints(button)
-    highlight:SetBlendMode('ADD')
+    local highlight = state(button, 'Highlight', '128-redbutton-highlight')
+    if highlight then
+        highlight:ClearAllPoints()
+        highlight:SetAllPoints(button)
+    end
     button.forever_paint()
 end
 
@@ -220,14 +271,38 @@ function M.forever_input(editbox)
 end
 
 function M.forever_checkbox(checkbox)
-    for state, name in {Normal='checkbox-minimal', Pushed='checkbox-minimal', Checked='checkmark-minimal'} do
-        checkbox['Set' .. state .. 'Texture'](checkbox, entry(name)[1])
-        local texture = checkbox['Get' .. state .. 'Texture'](checkbox)
-        draw(texture, name)
-        texture:ClearAllPoints()
-        texture:SetAllPoints(checkbox)
+    for name, art in {Normal='checkbox-minimal', Pushed='checkbox-minimal', Checked='checkmark-minimal'} do
+        local texture = state(checkbox, name, art)
+        if texture then
+            texture:ClearAllPoints()
+            texture:SetAllPoints(checkbox)
+        end
     end
     checkbox:GetHighlightTexture():SetTexture(0, 0, 0, 0)
+end
+
+-- The buttons that choose a page: the auction house's own dark plates, the chosen one in gold
+function M.forever_nav(button)
+    button.forever_paint = nil
+    for _, script in {'OnMouseDown', 'OnMouseUp', 'OnShow', 'OnSizeChanged'} do button:SetScript(script, nil) end
+    for _, texture in button.forever_art do texture:Hide() end
+    three(button, 'BACKGROUND', {name='auctionhouse-nav-button', crop={5, 267, 1, 43}, ends=20, width=11})
+    local chosen = three(button, 'BORDER', {name='auctionhouse-nav-button-select', crop={0, 264, 0, 42}, ends=20, width=11})
+    shown(chosen, false)
+    local hover = state(button, 'Highlight', 'auctionhouse-nav-button-highlight')
+    if hover then
+        hover:SetAllPoints(button)
+        hover:SetAlpha(.6)
+    end
+    function button.LockHighlight(self)
+        shown(chosen, true)
+        self:GetFontString():SetTextColor(1, 1, 1)
+    end
+    function button.UnlockHighlight(self)
+        shown(chosen, false)
+        self:GetFontString():SetTextColor(1, .82, 0)
+    end
+    button:UnlockHighlight()
 end
 
 -- top, bottom: how much of the frame's height the menu leaves free
@@ -264,7 +339,7 @@ function M.forever_scrollbar(bar)
     local function column(layer, over, top, middle, bottom, flip)
         local t, m, b = piece(art, top, layer), piece(art, middle, layer), piece(art, bottom, layer)
         if flip then
-            local e = entry(bottom)
+            local e = entry(bottom) or BLANK
             b:SetTexCoord(e[2], e[3], e[5], e[4])
         end
         t:SetPoint('TOP', over, 'TOP', 0, 0)
@@ -336,7 +411,7 @@ end
 function M.forever_sort(cell, direction)
     shown(cell.forever_sorted, direction)
     shown({cell.forever_arrow}, direction)
-    local e = entry'auctionhouse-ui-sortarrow'
+    local e = entry'auctionhouse-ui-sortarrow' or BLANK
     if direction == 'up' then
         cell.forever_arrow:SetTexCoord(e[2], e[3], e[5], e[4])
     else
@@ -353,9 +428,58 @@ function M.forever_row_highlight(texture)
     texture:SetBlendMode('ADD')
 end
 
+-- An item slot: the auction house's empty slot, which the item's icon covers, and its edge
 function M.forever_icon(button)
+    local empty = button:CreateTexture(nil, 'BACKGROUND')
+    draw(empty, 'auctionhouse-itemicon-empty')
+    empty:SetAllPoints(button)
+    local icon = _G[button:GetName() .. 'IconTexture'] or _G[button:GetName() .. 'Icon']
+    if icon then icon:SetDrawLayer('BORDER') end
     local edge = piece(button, 'auctionhouse-itemicon-small-border', 'OVERLAY', 39, 39)
     edge:SetPoint('CENTER', 0, 0)
+end
+
+-- The plate behind an item and its name
+function M.forever_item_plate(button, width)
+    local plate = CreateFrame('Frame', nil, button:GetParent())
+    plate:SetFrameLevel(button:GetParent():GetFrameLevel())
+    plate:SetPoint('TOPLEFT', button, 'TOPLEFT', -5, 5)
+    plate:SetPoint('BOTTOMRIGHT', button, 'BOTTOMLEFT', width, -5)
+    three(plate, 'BORDER', {name='auctionhouse-itemheaderframe', crop={0, 684, 0, 144}, ends=40, width=13})
+end
+
+-- Separators: a bronze rod with an end piece on both sides
+function M.forever_line(parent, y)
+    local rod = CreateFrame('Frame', nil, parent)
+    rod:SetFrameLevel(parent:GetFrameLevel())
+    rod:SetHeight(12)
+    rod:SetPoint('TOPLEFT', 2, y + 5)
+    rod:SetPoint('TOPRIGHT', -2, y + 5)
+    three(rod, 'ARTWORK', {name='bank-divider-c60', crop={0, 432, 0, 16}, ends=18, width=13})
+    return rod
+end
+
+function M.forever_vertical_line(parent, x, top, bottom)
+    local rod = CreateFrame('Frame', nil, parent)
+    rod:SetFrameLevel(parent:GetFrameLevel())
+    rod:SetWidth(9)
+    rod:SetPoint('TOPLEFT', x - 4, top)
+    rod:SetPoint('BOTTOMLEFT', x - 4, bottom)
+    local function part(y1, y2)
+        local texture = rod:CreateTexture(nil, 'ARTWORK')
+        draw(texture, 'common-framedivider', 0, 11, y1, y2)
+        return texture
+    end
+    local up, middle, down = part(0, 10), part(10, 40), part(40, 50)
+    up:SetPoint('TOPLEFT', 0, 0)
+    up:SetPoint('TOPRIGHT', 0, 0)
+    up:SetHeight(8)
+    down:SetPoint('BOTTOMLEFT', 0, 0)
+    down:SetPoint('BOTTOMRIGHT', 0, 0)
+    down:SetHeight(8)
+    middle:SetPoint('TOPLEFT', up, 'BOTTOMLEFT', 0, 0)
+    middle:SetPoint('BOTTOMRIGHT', down, 'TOPRIGHT', 0, 0)
+    return rod
 end
 
 -- Progress bar: ForeverUI's cast bar. Returns the function that shows a value from 0 to 1.
@@ -367,20 +491,37 @@ function M.forever_progress(holder, bar)
     local frame = CreateFrame('Frame', nil, holder)
     frame:SetAllPoints(holder)
     frame:SetFrameLevel(bar:GetFrameLevel() + 1)
-    local edge = frame:CreateTexture(nil, 'OVERLAY')
-    draw(edge, 'ui-castingbar-frame')
-    edge:SetAllPoints(frame)
+    -- the rim: 46 to 466 of 512 and 45 to 93 of 128 in its file
+    local skin = _G.ForeverUI.Skin
+    local path = type(skin) == 'table' and type(skin.Art) == 'function' and skin.Art('cast') or ART .. [[skin\cast]]
+    local function rim(x1, x2)
+        local texture = frame:CreateTexture(nil, 'OVERLAY')
+        file(texture, path)
+        texture:SetTexCoord(x1 / 512, x2 / 512, 45 / 128, 93 / 128)
+        return texture
+    end
+    local left, middle, right = rim(46, 76), rim(76, 436), rim(436, 466)
+    left:SetWidth(17)
+    left:SetPoint('TOPLEFT', -2, 2)
+    left:SetPoint('BOTTOMLEFT', -2, -2)
+    right:SetWidth(17)
+    right:SetPoint('TOPRIGHT', 2, 2)
+    right:SetPoint('BOTTOMRIGHT', 2, -2)
+    middle:SetPoint('TOPLEFT', left, 'TOPRIGHT', 0, 0)
+    middle:SetPoint('BOTTOMRIGHT', right, 'BOTTOMLEFT', 0, 0)
+
     local fill = bar:CreateTexture(nil, 'ARTWORK')
+    file(fill, ART .. [[skin\fill-cast]])
+    fill:SetVertexColor(1, .7, 0)
     fill:SetPoint('TOPLEFT', 0, 0)
     fill:SetPoint('BOTTOMLEFT', 0, 0)
     fill:Hide()
-    local full = entry'ui-castingbar-filling-standard'[6]
     return function(value, width)
         if value * width < 1 then
             fill:Hide()
             return
         end
-        draw(fill, 'ui-castingbar-filling-standard', 0, full * value)
+        fill:SetTexCoord(0, value, 0, 1)
         fill:SetWidth(width * value)
         fill:Show()
     end
@@ -390,7 +531,7 @@ end
 function M.forever_money(frame, money_frame, width)
     local function part(u1, u2, v1, v2)
         local texture = frame:CreateTexture(nil, 'ARTWORK')
-        texture:SetTexture(ART .. [[common\moneyframe]])
+        file(texture, ART .. [[common\moneyframe]])
         texture:SetTexCoord(u1, u2, v1, v2)
         texture:SetHeight(19)
         return texture

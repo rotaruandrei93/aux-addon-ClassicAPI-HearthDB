@@ -172,7 +172,7 @@ local methods = {
 
 	    local text = col:CreateFontString()
 	    text:SetAllPoints()
-	    text:SetFont(gui.font, 12)
+	    text:SetFont(gui.font, gui.is_forever() and 11 or 12)
 	    text:SetTextColor(aux.color.label.enabled())
         col.text = text
 
@@ -209,7 +209,7 @@ local methods = {
         local cell = CreateFrame('Frame', nil, row)
         local text = cell:CreateFontString()
         cell.text = text
-        text:SetFont(gui.font, ROW_TEXT_SIZE)
+        text:SetFont(gui.font, gui.is_forever() and 12 or ROW_TEXT_SIZE)
         text:SetJustifyV('CENTER')
         -- ForeverUI's boxes have a metal edge
         text:SetPoint('TOPLEFT', gui.is_forever() and colNum == 1 and 5 or 1, -1)

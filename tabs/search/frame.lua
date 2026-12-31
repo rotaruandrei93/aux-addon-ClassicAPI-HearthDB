@@ -46,7 +46,8 @@ function aux.handle.INIT_UI()
     frame.saved.recent:SetPoint('BOTTOMRIGHT', 0, 0)
     do
         local btn = make_arrow_button(frame, 'left')
-        btn:SetPoint('TOPLEFT', gui.pfui_native() and 8 or 5, gui.pfui_native() and -12 or -8)
+        -- ForeverUI: right of the portrait
+        btn:SetPoint('TOPLEFT', gui.pfui_native() and 8 or gui.is_forever() and 52 or 5, gui.pfui_native() and -12 or -8)
         btn:SetWidth(30)
         btn:SetHeight(25)
         btn:SetScript('OnClick', previous_search)
@@ -215,6 +216,9 @@ function aux.handle.INIT_UI()
         btn:SetText('Filter Builder')
         btn:SetScript('OnClick', function() set_subtab(FILTER) end)
         new_filter_button = btn
+    end
+    if gui.is_forever() then
+        for _, btn in {search_results_button, saved_searches_button, new_filter_button} do gui.forever_nav(btn) end
     end
     do
         local checkbox = gui.checkbox(frame)

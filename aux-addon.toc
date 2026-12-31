@@ -2,7 +2,7 @@
 ## Author: shirsig
 ## OptionalDeps: ShaguTweaks, pfUI, ForeverUI
 ## Title: aux
-## Version: 1.9.0
+## Version: 1.10.0
 ## Notes: Auction House replacement
 ## SavedVariables: aux
 

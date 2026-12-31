@@ -62,7 +62,7 @@ function handle.INIT_UI()
         local frame = CreateFrame('Frame', 'aux_frame', UIParent)
         tinsert(UISpecialFrames, 'aux_frame')
         if not gui.blizzard_skin() then
-            gui.set_window_style(frame)
+            if gui.is_forever() then gui.forever_window(frame, 768, 447) else gui.set_window_style(frame) end
             if gui.get_theme() == 'modern' then frame:SetBackdropColor(24/255, 24/255, 24/255, .98) end
         end
         gui.set_size(frame, 768, 447)
